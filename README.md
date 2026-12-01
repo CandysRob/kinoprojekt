@@ -60,12 +60,14 @@ Vaja on ainult Docker Desktopi.
    Backend käivitub alles siis, kui andmebaas on valmis, ja frontend alles siis,
    kui backend vastab. Olekut näeb käsuga `docker compose ps`.
 
-3. Loo tabelid ja lisa arendusandmed:
+3. Loo tabelid (migratsioonid) ja täida andmebaas demoandmetega (seeder):
 
    ```bash
    docker compose exec backend uv run python manage.py migrate
-   docker compose exec backend uv run python manage.py seed_dev_data
+   docker compose exec backend uv run python manage.py seed_demo_data
    ```
+
+   Seeder kirjutab lõpus, mitu rida igas tabelis on (vt [Demoandmed](#demoandmed)).
 
 4. Ava <http://localhost:5173/>. Admin-paneeli jaoks loo kasutaja:
 
@@ -82,6 +84,18 @@ Andmebaasi andmed on Dockeri volume'is `pgdata` ja jäävad alles ka pärast
 Kui muudad hiljem `POSTGRES_PASSWORD`-i, tuleb andmed kustutada käsuga
 `docker compose down -v` (see kustutab kogu andmebaasi).
 
+### Puhtast seisust uuesti
+
+Nii saab kontrollida, et andmebaas tekib README järgi nullist koos
+demoandmetega:
+
+```bash
+docker compose down -v          # kustutab konteinerid ja andmebaasi volume'i
+docker compose up -d --build
+docker compose exec backend uv run python manage.py migrate
+docker compose exec backend uv run python manage.py seed_demo_data
+```
+
 ## Käivitamine ilma Dockerita
 
 Vaja on [uv](https://docs.astral.sh/uv/), Node.js 20.19+ ja PostgreSQL 16
@@ -90,7 +104,7 @@ Vaja on [uv](https://docs.astral.sh/uv/), Node.js 20.19+ ja PostgreSQL 16
 ```bash
 uv sync
 uv run python manage.py migrate
-uv run python manage.py seed_dev_data
+uv run python manage.py seed_demo_data
 uv run python manage.py runserver
 ```
 
@@ -105,18 +119,53 @@ npm run dev
 Vite suunab `/api` päringud aadressile `http://127.0.0.1:8000`, seega CORS-i
 seadistust pole vaja. Teise aadressi jaoks määra `API_PROXY_TARGET`.
 
-## Arendusandmed
+## Demoandmed
+
+```bash
+uv run python manage.py seed_demo_data                          # kõik demoandmed
+uv run python manage.py seed_demo_data --days 14 --bookings 300 # rohkem andmeid
+```
+
+Seeder (`cinema/management/commands/seed_demo_data.py`) teeb kaks asja:
+
+1. Käivitab `seed_dev_data`, mis loob žanrid, filmid, kinod, saalid,
+   istekohad ja seansid (iga saal, iga päev, seansid ei kattu).
+2. Genereerib [Faker](https://faker.readthedocs.io/)-teegiga (Eesti lokaat
+   `et_EE`) kasutajad, broneeringud, broneeritud kohad, maksed, arvustused ja
+   uudised.
+
+Vaikimisi tulemus puhtas andmebaasis:
+
+| Tabel | Ridu |
+| --- | --- |
+| `user` | 60 |
+| `seansid` | ~240 |
+| `broneeringud` | 150 |
+| `broneeritud_kohad` | ~370 |
+| `maksed` | 150 |
+| `arvustused` | 120 |
+| `uudised` | 15 |
+
+Seosed on õiged: iga välisvõti viitab olemasolevale reale. Broneeritud koht
+on alati sama seansi saalis ja üks koht on seansil müüdud ainult korra.
+Broneeringu summa on kohtade hindade summa ja igal broneeringul on makse.
+Üks kasutaja hindab üht filmi ainult korra. Nullable väljad on osaliselt
+tühjad, näiteks osal kasutajatel puudub sünnikuupäev, ootel maksetel
+maksmise aeg ja mustanditel avaldamise aeg. Seda kontrollib
+`cinema/test_seed_demo.py`.
+
+Fakeril on kindel seeme, nii et puhtast andmebaasist tulevad alati samad
+andmed. Korduval käivitamisel demokasutajaid, broneeringuid jne juurde ei
+tule. Uute andmete jaoks tee [puhas algus](#puhtast-seisust-uuesti).
+
+Kõigi demokasutajate kasutajanimi algab `demo_` ja parool on `demo12345`.
+
+Ainult filmid, kinod, saalid ja seansid ilma Fakerita:
 
 ```bash
 uv run python manage.py seed_dev_data            # 7 päeva seansse
 uv run python manage.py seed_dev_data --days 14  # rohkem päevi
 ```
-
-Käsk loob väljamõeldud žanrid, filmid, kinod, saalid, istekohad ja seansid.
-Seda võib käivitada mitu korda: olemasolevaid ridu ei dubleerita, lisatakse
-ainult puuduvad (näiteks uue päeva seansid). Sama päeva ja saali kava on alati
-sama ning seansid samas saalis ei kattu. Kasutajaid, broneeringuid ega makseid
-käsk ei loo.
 
 ## API
 
