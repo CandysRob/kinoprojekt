@@ -179,6 +179,9 @@ näita.
 | `GET /api/genres/` | kõik žanrid |
 | `GET /api/cinemas/` | kõik kinod koos saalidega |
 | `GET /api/screenings/` | tulevased seansid koos filmi, saali ja kinoga; `?movie={id}` näitab ühe filmi seansse |
+| `GET /api/news/` | 20 uusimat avaldatud uudist; `?cinema={id}` näitab selle kino ja kõigi kinode uudiseid |
+| `GET /api/news/{id}/` | üks avaldatud uudis (mustand annab `404`) |
+| `GET /api/reviews/?movie={id}` | ühe filmi 50 uusimat arvustust; kirjutajast ainult eesnimi ja perekonnanime esitäht |
 
 Nimekirjad on tavalised JSON-massiivid. Puuduva kirje korral tuleb vastus
 `404`, vigase `movie` väärtuse korral `400`.
@@ -197,6 +200,19 @@ migratsioon `0002_search_and_sort_indexes.py`). Primaar- ja välisvõtmetel
 | `cinema_name_idx` | `kino.kino_nimi` | `GET /api/cinemas/`: kinod sorteeritakse nime järgi |
 | `screening_starts_at_idx` | `seansid.algus_aeg` | `GET /api/screenings/` ja leht **Seansid** (`/seansid`): ainult tulevased seansid (`algus_aeg >= praegu`), sorteeritud algusaja järgi; ka admini kuupäevafilter |
 | `screening_movie_starts_idx` | `seansid.filmi_id, algus_aeg` | `GET /api/screenings/?movie=5` ja **filmi leht** (`/filmid/5`): ühe filmi tulevased seansid algusaja järjekorras ühe indeksiotsinguga |
+| `news_published_at_idx` | `uudised.avaldatud` (kahanev) | `GET /api/news/` ja leht **Uudised** (`/uudised`): 20 uusimat avaldatud uudist (`avaldatud <= praegu ORDER BY avaldatud DESC LIMIT 20`) |
+| `review_movie_created_idx` | `arvustused.filmi_id, loodud` (kahanev) | `GET /api/reviews/?movie=5` ja **filmi leht** (`/filmid/5`): ühe filmi uusimad arvustused ilma eraldi sorteerimiseta |
+
+Uudiste indeksi mõju mõõdetud 200 000 uudisega (`EXPLAIN ANALYZE`, sama päring
+mis `/api/news/`):
+
+| | Plaan | Aeg |
+| --- | --- | --- |
+| indeksiga | `Index Scan using news_published_at_idx`, loeb ainult 20 rida | 0,018 ms |
+| ilma indeksita | `Parallel Seq Scan` + `Sort`, loeb läbi kõik 200 000 rida | 15,2 ms |
+
+Testid `cinema/test_news_reviews.py` (`NewIndexTests`) kontrollivad
+`EXPLAIN`-iga, et uudiste ja arvustuste päringud kasutavad oma indeksit.
 
 Indeksit ei lisatud veergudele, millel on vähe erinevaid väärtusi, näiteks
 `filmid.väikeväärtus` (tõene/väär) ja `broneeringud.staatus`: seal loeks
@@ -215,9 +231,16 @@ Vahemällu sobivad avalikud nimekirjad, mida loetakse palju ja muudetakse harva
 | `GET /api/cinemas/` | 1 h | kino või saali lisamisel, muutmisel või kustutamisel |
 | `GET /api/screenings/` – leht **Seansid** (tänased ja järgmised seansid) | 1 min | seansi lisamisel, muutmisel või kustutamisel; ka filmi, saali või kino muutmisel, sest seansi juures on nende nimed |
 | `GET /api/screenings/?movie=5` – **filmi leht** | 1 min | samad juhud mis eelmisel real |
+| `GET /api/news/` ja `?cinema=2` – leht **Uudised** | 5 min | uudise lisamisel, muutmisel (ka avaldamisel) või kustutamisel; kino muutmisel |
+| `GET /api/reviews/?movie=5` – **filmi leht**, arvustused | 10 min | selle filmi arvustuse lisamisel, muutmisel või kustutamisel (teiste filmide kirjed jäävad alles) |
 
 Seansside aeg on lühike, sest nimekiri näitab ainult tulevasi seansse: juba
-alanud seanss võib nimekirjas olla kuni ühe minuti kauem.
+alanud seanss võib nimekirjas olla kuni ühe minuti kauem. Samamoodi võib
+tulevikku ajastatud uudis ilmuda kuni 5 minutit hiljem.
+
+Arvustusi lisatakse sagedamini kui filme või uudiseid, seega nende puhul ei
+tühjendata kogu vahemälu, vaid kustutatakse ainult selle filmi kirje
+(`api:review:list:5`).
 
 Vahemällu **ei panda**:
 
@@ -239,10 +262,12 @@ Plaani tabel on koodis olemas. Kasutusel on Django oma vahemälu
 - **Vahemällu panek:** `cinema/api_views.py` klass `CachedListMixin`. Esimene
   päring loeb andmebaasist ja salvestab vastuse, järgmised saavad selle
   vahemälust ilma andmebaasi päringuta. Iga filmi seanssidel (`?movie=5`) on oma kirje.
-- **Tühistamine:** `cinema/signals.py`. Filmi, žanri, filmi žanri, kino, saali
-  või seansi salvestamisel või kustutamisel tühjendatakse kogu vahemälu.
+- **Tühistamine:** `cinema/signals.py`. Filmi, žanri, filmi žanri, kino, saali,
+  seansi või uudise salvestamisel või kustutamisel tühjendatakse kogu vahemälu.
   Andmeid muudetakse harva, seega on see lihtsam kui iga võtme eraldi otsimine.
-- **Testid:** `cinema/test_cache.py`.
+  Arvustuse muutmisel kustutatakse ainult selle filmi arvustuste kirje.
+  `seed_demo_data` tühjendab vahemälu ise, sest `bulk_create` signaale ei saada.
+- **Testid:** `cinema/test_cache.py` ja `cinema/test_news_reviews.py`.
 
 Redise sisu vaatamine Dockeris:
 

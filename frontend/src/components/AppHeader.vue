@@ -5,6 +5,7 @@
     <nav class="site-nav" aria-label="Peamenüü">
       <RouterLink to="/">Filmid</RouterLink>
       <RouterLink to="/seansid">Seansid</RouterLink>
+      <RouterLink to="/uudised">Uudised</RouterLink>
     </nav>
   </header>
 </template>

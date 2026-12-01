@@ -15,6 +15,7 @@ from datetime import timedelta
 from io import StringIO
 
 from django.contrib.auth.hashers import make_password
+from django.core.cache import cache
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.db import transaction
@@ -47,6 +48,18 @@ REVIEW_DETAILS = [
     "Lastele sobib hästi.",
     "Lugu oli etteaimatav.",
     "Saalis oli hea heli.",
+]
+NEWS_SENTENCES = [
+    "Piletid on müügil kinokassas ja veebis.",
+    "Seansid algavad tavapärasel ajal.",
+    "Ootame teid kinno koos pere ja sõpradega.",
+    "Hommikustel seanssidel kehtib soodushind.",
+    "Lisainfo leiate kinokavast.",
+    "Õpilastele ja pensionäridele kehtib sooduspilet.",
+    "Saalis on uus heli- ja pildisüsteem.",
+    "Kohtade arv on piiratud, seega tasub pilet varakult osta.",
+    "Kinobaar on avatud pool tundi enne esimest seanssi.",
+    "Täpsemad ajad on näha seansside lehel.",
 ]
 NEWS_TITLES = [
     "Uus film kavas: {movie}",
@@ -89,6 +102,8 @@ class Command(BaseCommand):
         self.create_bookings(bookings, demo_users)
         self.create_reviews(reviews, demo_users)
         self.create_news(news, demo_users)
+        # bulk_create ei saada signaale, seega tühjendame API vahemälu ise (vt cinema/signals.py)
+        cache.clear()
         self.report()
 
     def create_users(self, count):
@@ -196,7 +211,7 @@ class Command(BaseCommand):
                     cinema=cinema,
                     author=self.rng.choice(users),
                     title=title,
-                    body="\n\n".join(self.fake.paragraphs(nb=3)),
+                    body="\n\n".join(" ".join(self.rng.sample(NEWS_SENTENCES, 3)) for _ in range(2)),
                     image_url=self.fake.image_url() if self.rng.random() < 0.5 else None,
                     # umbes iga viies on mustand (published_at = null)
                     published_at=None if self.rng.random() < 0.2 else created_at + timedelta(hours=self.rng.randint(1, 48)),

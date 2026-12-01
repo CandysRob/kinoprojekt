@@ -1,11 +1,11 @@
 <!--
   Filmi leht (/filmid/:id). Ruuter annab aadressist :id propsina (router.js).
-  Leht laeb kaks asja: filmi andmed ja selle filmi tulevased seansid.
+  Leht laeb kolm asja: filmi andmed, selle filmi tulevased seansid ja arvustused.
 -->
 <script setup>
 import { ref, watch } from 'vue'
 
-import { fetchMovie, fetchScreenings } from '../api.js'
+import { fetchMovie, fetchReviews, fetchScreenings } from '../api.js'
 import AsyncState from '../components/AsyncState.vue'
 import FilmPoster from '../components/FilmPoster.vue'
 import { formatDate, formatPrice, formatTime, isComingSoon, year } from '../format.js'
@@ -16,6 +16,7 @@ const props = defineProps({
 
 const film = ref(null)
 const screenings = ref([])
+const reviews = ref([])
 const loading = ref(true)
 const error = ref('')
 
@@ -23,10 +24,15 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    // Promise.all teeb mõlemad päringud korraga ja ootab, kuni mõlemad on valmis
-    const [movie, movieScreenings] = await Promise.all([fetchMovie(props.id), fetchScreenings(props.id)])
+    // Promise.all teeb päringud korraga ja ootab, kuni kõik on valmis
+    const [movie, movieScreenings, movieReviews] = await Promise.all([
+      fetchMovie(props.id),
+      fetchScreenings(props.id),
+      fetchReviews(props.id),
+    ])
     film.value = movie
     screenings.value = movieScreenings
+    reviews.value = movieReviews
   } catch (err) {
     film.value = null
     error.value = err.status === 404 ? 'Sellist filmi ei leitud.' : err.message
@@ -75,6 +81,14 @@ watch(() => props.id, load, { immediate: true })
           </tbody>
         </table>
         <p class="muted small">Piletite broneerimine pole veel valmis.</p>
+
+        <h2>Arvustused</h2>
+        <p v-if="reviews.length === 0" class="muted">Arvustusi veel pole.</p>
+        <div v-for="review in reviews" :key="review.id" class="review">
+          <p><strong>{{ '★'.repeat(review.rating) }}{{ '☆'.repeat(5 - review.rating) }}</strong> {{ review.author }}</p>
+          <p v-if="review.comment">{{ review.comment }}</p>
+          <p class="muted small">{{ formatDate(review.created_at) }}</p>
+        </div>
       </div>
     </article>
   </AsyncState>

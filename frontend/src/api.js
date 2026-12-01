@@ -30,3 +30,9 @@ export function fetchScreenings(movieId, date) {
   if (date) params.set('date', date)
   return getJson(`screenings/?${params}`)
 }
+
+// GET /api/news/ -> 20 uusimat avaldatud uudist
+export const fetchNews = () => getJson('news/')
+
+// GET /api/reviews/?movie=5 -> ühe filmi arvustused, uusimad ees
+export const fetchReviews = (movieId) => getJson(`reviews/?movie=${movieId}`)

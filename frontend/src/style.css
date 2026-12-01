@@ -76,3 +76,8 @@ a { color: var(--dark); }
   .film-detail .poster { max-width: 200px; }
   .hide-mobile { display: none; }
 }
+
+/* Uudised ja arvustused */
+.news-item, .review { border-bottom: 1px solid var(--border); padding: 0.75rem 0; }
+.news-item h2 { margin-bottom: 0.25rem; }
+.review p { margin: 0.25rem 0; }
