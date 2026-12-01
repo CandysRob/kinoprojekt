@@ -2,12 +2,14 @@
 API serialiseerijad.
 
 API on ainult lugemiseks ja näitab avalikke andmeid (filmid, žanrid, kinod,
-seansid). Kasutajate, broneeringute ja maksete andmeid siit ei väljastata.
+seansid, uudised, arvustused). Kasutajate, broneeringute ja maksete andmeid
+siit ei väljastata. Arvustuse juures on ainult kirjutaja eesnimi ja
+perekonnanime esitäht.
 """
 
 from rest_framework import serializers
 
-from .models import Cinema, Genre, Hall, Movie, Screening
+from .models import Cinema, Genre, Hall, Movie, News, Review, Screening
 
 
 class GenreSerializer(serializers.ModelSerializer):
@@ -79,3 +81,25 @@ class ScreeningSerializer(serializers.ModelSerializer):
     class Meta:
         model = Screening
         fields = ["id", "starts_at", "ends_at", "language", "subtitles", "base_price", "movie", "hall", "cinema"]
+
+
+class NewsSerializer(serializers.ModelSerializer):
+    # null = uudis kõigile kinodele
+    cinema = ScreeningCinemaSerializer(read_only=True)
+
+    class Meta:
+        model = News
+        fields = ["id", "title", "body", "image_url", "published_at", "cinema"]
+
+
+class ReviewSerializer(serializers.ModelSerializer):
+    author = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Review
+        fields = ["id", "rating", "comment", "created_at", "author"]
+
+    def get_author(self, review):
+        # "Artur K." – kogu nime ja e-posti avalikult ei näidata
+        initial = f" {review.user.last_name[:1]}." if review.user.last_name else ""
+        return f"{review.user.first_name}{initial}"

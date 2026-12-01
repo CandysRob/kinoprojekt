@@ -8,23 +8,29 @@ need JSON-ina. ReadOnlyModelViewSet annab kaks aadressi:
 Filmide ja seansside nimekirja saab filtreerida kuupäeva järgi:
 /api/movies/?date=2026-11-28 ja /api/screenings/?date=2026-11-28
 
+Uudised: /api/news/ (avaldatud, uusimad ees), /api/news/?cinema=2
+Arvustused: /api/reviews/?movie=5 (ühe filmi arvustused, uusimad ees)
+
 Nimekirjad (list) on vahemälus, vaata README "Vahemälu plaan" ja cinema/signals.py.
 """
 
 from datetime import date, datetime, time, timedelta
 
 from django.core.cache import cache
+from django.db.models import Q
 from django.utils import timezone
-from rest_framework import viewsets
+from rest_framework import mixins, viewsets
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
-from .models import Cinema, Genre, Movie, Screening
+from .models import Cinema, Genre, Movie, News, Review, Screening
 from .serializers import (
     CinemaSerializer,
     GenreSerializer,
     MovieDetailSerializer,
     MovieListSerializer,
+    NewsSerializer,
+    ReviewSerializer,
     ScreeningSerializer,
 )
 
@@ -47,6 +53,14 @@ class CachedListMixin:
             data = super().list(request, *args, **kwargs).data
             cache.set(key, data, self.cache_seconds)
         return Response(data)
+
+
+def get_id_filter(request, name):
+    """`?movie=5` -> "5". Puudumisel None, mitte-täisarvu korral 400."""
+    value = request.query_params.get(name)
+    if value and not value.isdigit():
+        raise ValidationError({name: "Peab olema id (täisarv)."})
+    return value
 
 
 def get_date_filter(request):
@@ -151,3 +165,54 @@ class ScreeningViewSet(CachedListMixin, viewsets.ReadOnlyModelViewSet):
             start, end = day_range(selected_date)
             queryset = queryset.filter(starts_at__gte=start, starts_at__lt=end)
         return queryset
+
+
+class NewsViewSet(CachedListMixin, viewsets.ReadOnlyModelViewSet):
+    """
+    Avaldatud uudised, uusimad ees. Mustandeid (published_at = null) ja
+    tulevikku ajastatud uudiseid ei näidata.
+    `?cinema=2` näitab selle kino uudiseid ja uudiseid, mis on kõigile kinodele.
+    """
+
+    serializer_class = NewsSerializer
+    cache_seconds = 5 * MINUTE
+    latest_count = 20
+
+    def get_cache_key(self):
+        return f"api:news:list:{get_id_filter(self.request, 'cinema') or 'all'}"
+
+    def get_queryset(self):
+        # order_by("-published_at") + LIMIT kasutab indeksit news_published_at_idx
+        queryset = News.objects.select_related("cinema").filter(published_at__lte=timezone.now()).order_by("-published_at")
+        if self.action != "list":
+            return queryset
+        cinema = get_id_filter(self.request, "cinema")
+        if cinema:
+            queryset = queryset.filter(Q(cinema_id=cinema) | Q(cinema__isnull=True))
+        return queryset[: self.latest_count]
+
+
+class ReviewViewSet(CachedListMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
+    """Ühe filmi arvustused, uusimad ees: /api/reviews/?movie=5 (movie on kohustuslik)."""
+
+    serializer_class = ReviewSerializer
+    cache_seconds = 10 * MINUTE
+    latest_count = 50
+
+    def get_movie(self):
+        movie = get_id_filter(self.request, "movie")
+        if not movie:
+            raise ValidationError({"movie": "Filmi id on kohustuslik, nt ?movie=5."})
+        return movie
+
+    def get_cache_key(self):
+        # Sama võti kustutatakse signals.py-s, kui selle filmi arvustus muutub
+        return review_cache_key(self.get_movie())
+
+    def get_queryset(self):
+        # WHERE filmi_id = 5 ORDER BY loodud DESC kasutab indeksit review_movie_created_idx
+        return Review.objects.select_related("user").filter(movie_id=self.get_movie()).order_by("-created_at")[: self.latest_count]
+
+
+def review_cache_key(movie_id):
+    return f"api:review:list:{movie_id}"

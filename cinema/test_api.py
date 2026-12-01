@@ -180,7 +180,7 @@ class GenreAndCinemaApiTests(ApiTestData):
 class ApiSafetyTests(ApiTestData):
     def test_no_user_booking_or_payment_endpoints(self):
         data = self.client.get(reverse("api-root")).json()
-        self.assertEqual(set(data), {"movies", "genres", "cinemas", "screenings"})
+        self.assertEqual(set(data), {"movies", "genres", "cinemas", "screenings", "news", "reviews"})
 
     def test_anonymous_users_cannot_write(self):
         self.assertEqual(self.client.post(reverse("movie-list"), {"title": "Uus"}).status_code, 403)
