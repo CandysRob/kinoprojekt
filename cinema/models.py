@@ -243,6 +243,10 @@ class Review(models.Model):
 
     class Meta:
         db_table = "arvustused"
+        indexes = [
+            # /api/reviews/?movie=5 (filmi leht): ühe filmi uusimad arvustused ilma eraldi sorteerimiseta
+            models.Index(fields=["movie", "-created_at"], name="review_movie_created_idx"),
+        ]
         constraints = [
             models.CheckConstraint(
                 condition=models.Q(rating__gte=1, rating__lte=5),
@@ -269,6 +273,10 @@ class News(models.Model):
     class Meta:
         db_table = "uudised"
         verbose_name_plural = "news"
+        indexes = [
+            # /api/news/ (leht Uudised): avaldatud uudised, uusimad ees
+            models.Index(fields=["-published_at"], name="news_published_at_idx"),
+        ]
 
     def __str__(self):
         return self.title
