@@ -28,7 +28,7 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
-from .models import MAX_SEATS_PER_BOOKING, BookedSeat, Cinema, Genre, Movie, News, Review, Screening, Seat
+from .models import MAX_SEATS_PER_BOOKING, BookedSeat, Booking, Cinema, Genre, Movie, News, Review, Screening, Seat
 from .serializers import (
     CinemaSerializer,
     GenreSerializer,
@@ -198,7 +198,10 @@ class ScreeningViewSet(CachedListMixin, viewsets.ReadOnlyModelViewSet):
           unique_booked_seat_per_screening (seansi_id, istekoha_id)
         """
         screening = self.get_object()
-        taken = set(BookedSeat.objects.filter(screening=screening).values_list("seat_id", flat=True))
+        # Aegunud broneeringu kohad on vabad, kuigi read kustutab alles järgmine broneerija (booking_views.py)
+        expired = Booking.objects.expired().filter(screening=screening)
+        booked = BookedSeat.objects.filter(screening=screening).exclude(booking__in=expired)
+        taken = set(booked.values_list("seat_id", flat=True))
         seats = Seat.objects.filter(hall_id=screening.hall_id).order_by("row", "number")
         rows = [
             {

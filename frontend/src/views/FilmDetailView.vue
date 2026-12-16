@@ -3,7 +3,7 @@
   Leht laeb kolm asja: filmi andmed, selle filmi tulevased seansid ja arvustused.
 -->
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import { fetchMovie, fetchReviews, fetchScreenings } from '../api.js'
 import AsyncState from '../components/AsyncState.vue'
@@ -20,6 +20,13 @@ const screenings = ref([])
 const reviews = ref([])
 const loading = ref(true)
 const error = ref('')
+
+// "Põnevus, Ulme · 2026 · 131 min · K-12". Puuduv väli jääb koos punktiga välja.
+const filmFacts = computed(() => {
+  const { genres, release_date, duration_minutes, age_rating } = film.value
+  const duration = duration_minutes && `${duration_minutes} min`
+  return [genres.map((genre) => genre.name).join(', '), year(release_date), duration, age_rating].filter(Boolean).join(' · ')
+})
 
 async function load() {
   loading.value = true
@@ -61,11 +68,7 @@ watch(() => props.id, load, { immediate: true })
       <div>
         <h1>{{ film.title }}</h1>
         <p v-if="isComingSoon(film.release_date)"><strong>Peagi kinos</strong></p>
-        <p class="muted">
-          {{ film.genres.map((genre) => genre.name).join(', ') }}
-          · {{ year(film.release_date) }} · {{ film.duration_minutes }} min
-          <template v-if="film.age_rating"> · {{ film.age_rating }}</template>
-        </p>
+        <p class="muted">{{ filmFacts }}</p>
         <p>{{ film.description || 'Kirjeldus puudub.' }}</p>
         <p v-if="film.trailer_url">
           <a :href="film.trailer_url" class="button" target="_blank" rel="noopener noreferrer">Vaata treilerit</a>

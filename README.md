@@ -229,6 +229,7 @@ broneeringuid, võõras broneering annab `404`.
 | `GET /api/bookings/{id}/` | üks enda broneering |
 | `POST /api/bookings/` | `{"screening": 5, "seats": [12, 13]}` broneerib 1–10 kohta (`201`, olek `ootel`); alanud seanss annab `400`, juba võetud koht `409` |
 | `POST /api/bookings/{id}/payments/` | `{"method": "kaart"}` või `"pangalink"` maksab ootel broneeringu |
+| `POST /api/bookings/{id}/cancel/` | tühistab ootel broneeringu ja vabastab kohad; makstud broneering annab `409` |
 
 **Topeltbroneering.** Broneering ja selle kohad salvestatakse ühes tehingus
 (`transaction.atomic`). Kas koht on vaba, otsustab andmebaasi piirang
@@ -245,10 +246,21 @@ Makseteenust pole veel valitud, seega on kasutusel **testmakse**
 (`cinema/payment_provider.py`): raha ei liigu ja tulemuse valib kasutaja ise
 (`test_result`). Avalikku serverisse seda nii panna ei tohi.
 
-Veel otsustamata: maksmata broneering ei aegu, seega jäävad selle kohad kinni,
-kuni broneering admin-paneelis kustutatakse (SRS pakub 15 minutit).
+**Aegumine.** Maksmata broneeringu kohti hoitakse 15 minutit (`BOOKING_HOLD`
+failis `cinema/models.py`), tähtaeg on vastuses väljal `expires_at`. Seejärel on
+kohad kaardil vabad ja broneeringu olek muutub `tühistatud`. Eraldi taustatööd
+pole vaja: aegunud broneeringud tühistatakse siis, kui keegi broneerib samale
+seansile või kui omanik oma broneeringuid vaatab. Seni on admin-paneelis nende
+olek veel `ootel`. Sama kehtib broneeringule, mille töötaja teeb admin-paneelis
+olekuga `ootel`.
 
-Testid: `cinema/test_bookings.py` ja `cinema/test_payments.py`.
+**Tühistamine.** Kasutaja saab tühistada ainult maksmata broneeringu, töötaja
+admin-paneelis iga broneeringu. Tühistatud broneeringu read tabelist
+`broneeritud_kohad` kustutatakse, sest piirang lubab kohale ainult ühe rea.
+Raha tagastamist pole (SRS Q8 on lahtine).
+
+Testid: `cinema/test_bookings.py`, `cinema/test_booking_expiry.py` ja
+`cinema/test_payments.py`.
 
 ## Indeksid
 

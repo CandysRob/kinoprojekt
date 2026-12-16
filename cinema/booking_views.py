@@ -5,12 +5,17 @@ Broneerimise ja maksmise API (SRS FR-6.1 – 6.5, FR-7.1 – 7.3). Ainult sissel
     GET  /api/bookings/    kasutaja enda broneeringud, uusimad ees
     GET  /api/bookings/7/  üks enda broneering (võõras broneering annab 404)
     POST /api/bookings/7/payments/  {"method": "kaart"} -> 201, makse ja broneering
+    POST /api/bookings/7/cancel/    tühistab maksmata broneeringu ja vabastab kohad
 
 Vead: 400 vigane päring või alanud seanss, 403 sisse logimata või CSRF-märgita,
 409 koht on juba broneeritud või broneering ei ole enam ootel.
 
 Ka ebaõnnestunud makse annab 201, sest makse rida salvestati. Tulemus on
 vastuses väljal payment.status.
+
+Maksmata broneering aegub 15 minutiga (models.py: BOOKING_HOLD). Eraldi taustatööd
+selleks ei ole: aegunud broneeringud tühistatakse siis, kui keegi broneerib samale
+seansile või kui omanik oma broneeringuid vaatab või maksab.
 
 Need andmed on igal kasutajal erinevad, seega vahemällu neid ei panda.
 """
@@ -46,6 +51,13 @@ class BookingNotPending(APIException):
     default_code = "booking_not_pending"
 
 
+def cancel_expired(bookings):
+    """Tühistab antud broneeringutest need, mille maksmise aeg on läbi."""
+    expired = bookings.expired()
+    if expired.exists():  # tavaliselt pole ühtegi, siis piisab ühest päringust
+        expired.cancel()
+
+
 def create_booking(user, screening, seats):
     """
     Salvestab broneeringu ja selle kohad ühes tehingus: kas kõik või mitte midagi.
@@ -54,6 +66,7 @@ def create_booking(user, screening, seats):
     koha ära võtta. Otsustab andmebaasi piirang: kahest samaaegsest broneeringust
     õnnestub üks ja teine saab IntegrityErrori.
     """
+    cancel_expired(Booking.objects.filter(screening=screening))
     try:
         with transaction.atomic():
             booking = Booking.objects.create(user=user, screening=screening, total=screening.base_price * len(seats))
@@ -79,6 +92,8 @@ def pay_booking(user, booking_id, method, test_result):
     booking = get_object_or_404(
         Booking.objects.select_for_update(of=("self",)).select_related("screening"), user=user, pk=booking_id
     )
+    if booking.status == BookingStatus.CANCELLED or (booking.expires_at and booking.expires_at <= timezone.now()):
+        raise BookingNotPending("Broneering on tühistatud ja kohad vabastatud. Vali kohad uuesti.")
     if booking.status != BookingStatus.PENDING:
         raise BookingNotPending()
     if booking.screening.starts_at <= timezone.now():
@@ -104,6 +119,10 @@ def pay_booking(user, booking_id, method, test_result):
 class BookingViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     permission_classes = [IsAuthenticated]
     serializer_class = BookingSerializer
+
+    def initial(self, request, *args, **kwargs):
+        super().initial(request, *args, **kwargs)  # siin kontrollitakse, kas kasutaja on sisse logitud
+        cancel_expired(Booking.objects.filter(user=request.user))
 
     def get_queryset(self):
         # Ainult enda broneeringud, seega võõra broneeringu id annab 404.
@@ -131,3 +150,10 @@ class BookingViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
         payment = pay_booking(request.user, self.get_object().pk, **serializer.validated_data)
         data = {"payment": PaymentSerializer(payment).data, "booking": self.get_serializer(self.get_object()).data}
         return Response(data, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=["post"])
+    def cancel(self, request, pk=None):
+        # Makstud broneeringut tühistada ei saa, sest raha tagastamise reegleid pole veel (SRS Q8)
+        if not Booking.objects.filter(pk=self.get_object().pk).cancel():
+            raise BookingNotPending("Tühistada saab ainult ootel broneeringut.")
+        return Response(self.get_serializer(self.get_object()).data)

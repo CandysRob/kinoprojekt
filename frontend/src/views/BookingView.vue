@@ -5,16 +5,19 @@
   7.2 Õnnestunud makse järel on olek "makstud" ja maksmise vorm kaob.
   7.3 Ebaõnnestunud või katkestatud makse järel jääb vorm alles ja saab uuesti proovida.
 
+  Maksta saab 15 minutit (expires_at), siis broneering tühistatakse ja kohad vabanevad.
+  Maksmata broneeringu saab ka ise tühistada.
+
   Makse on testmakse (cinema/payment_provider.py): kaardi andmeid ei küsita ja
   tulemuse valib kasutaja ise väljal "Testmakse tulemus".
 -->
 <script setup>
 import { ref, watch } from 'vue'
 
-import { fetchBooking, postPayment } from '../api.js'
+import { fetchBooking, postCancelBooking, postPayment } from '../api.js'
 import AsyncState from '../components/AsyncState.vue'
 import BookingInfo from '../components/BookingInfo.vue'
-import { canPay, formatPrice } from '../format.js'
+import { canPay, formatPrice, formatTime } from '../format.js'
 
 const props = defineProps({
   id: { type: String, required: true },
@@ -70,12 +73,28 @@ async function pay() {
       paymentError.value = FAILURE_MESSAGES[result.payment.status]
     }
   } catch (err) {
-    paymentError.value = err.fields ? Object.values(err.fields).flat().join(' ') : err.message
-    // 409: broneering maksti juba teises aknas, näitame tegelikku olekut
-    if (err.status === 409) await load()
+    await showError(err)
   } finally {
     sending.value = false
   }
+}
+
+async function cancel() {
+  sending.value = true
+  paymentError.value = ''
+  try {
+    booking.value = await postCancelBooking(booking.value.id)
+  } catch (err) {
+    await showError(err)
+  } finally {
+    sending.value = false
+  }
+}
+
+async function showError(err) {
+  paymentError.value = err.fields ? Object.values(err.fields).flat().join(' ') : err.message
+  // 409: broneering on vahepeal makstud või tühistatud, näitame tegelikku olekut
+  if (err.status === 409) await load()
 }
 </script>
 
@@ -92,6 +111,10 @@ async function pay() {
 
       <template v-if="canPay(booking)">
         <h2>Maksmine</h2>
+        <p>
+          Maksa hiljemalt kell <strong>{{ formatTime(booking.expires_at) }}</strong>, muidu broneering tühistatakse ja kohad
+          saavad vabaks.
+        </p>
         <form class="form" @submit.prevent="pay">
           <fieldset class="choices">
             <legend>Makseviis</legend>
@@ -109,7 +132,12 @@ async function pay() {
           </div>
           <button type="submit" class="button primary" :disabled="sending">Maksa {{ formatPrice(booking.total) }}</button>
         </form>
+        <p><button type="button" class="button" :disabled="sending" @click="cancel">Tühista broneering</button></p>
       </template>
+      <p v-else-if="booking.status === 'tühistatud'">
+        Broneering on tühistatud.
+        <RouterLink :to="{ name: 'screening', params: { id: booking.screening.id } }">Vali kohad uuesti</RouterLink>
+      </p>
       <p v-else-if="booking.status === 'ootel'" class="muted">Seanss on juba alanud, broneeringut maksta ei saa.</p>
     </template>
   </AsyncState>

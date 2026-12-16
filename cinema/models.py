@@ -5,13 +5,16 @@ Tabelid ja veerud vastavad failile project.sql: Pythonis on ingliskeelsed
 nimed, andmebaasis jäävad `db_table` ja `db_column` abil eestikeelsed nimed.
 """
 
+from datetime import timedelta
+
 from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
 from django.contrib.auth.models import PermissionsMixin
 from django.contrib.postgres.constraints import ExclusionConstraint
 from django.contrib.postgres.fields import DateTimeRangeField, RangeOperators
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import models, transaction
 from django.db.models.functions import Now
+from django.utils import timezone
 
 
 # Eesti tähestiku järjekord (… s š z ž t u v w õ ä ö ü). PostgreSQL-i vaikimisi en_US
@@ -222,26 +225,63 @@ class Screening(models.Model):
 MAX_SEATS_PER_BOOKING = 10
 
 
+# Nii kaua hoitakse maksmata broneeringu kohti (SRS Q6)
+BOOKING_HOLD = timedelta(minutes=15)
+
+
 class BookingStatus(models.TextChoices):
-    """Broneeringu olekud: uus broneering on ootel, õnnestunud makse järel makstud."""
+    """
+    Broneeringu olekud: uus broneering on ootel, õnnestunud makse järel makstud.
+    Maksmata broneeringu tühistab kasutaja ise või aeg (BOOKING_HOLD).
+    """
 
     PENDING = "ootel", "Ootel"
     PAID = "makstud", "Makstud"
+    CANCELLED = "tühistatud", "Tühistatud"
+
+
+class BookingQuerySet(models.QuerySet):
+    def expired(self):
+        """Ootel broneeringud, mille maksmise aeg on läbi."""
+        return self.filter(status=BookingStatus.PENDING, created_at__lte=timezone.now() - BOOKING_HOLD)
+
+    def cancel(self):
+        """
+        Tühistab ootel broneeringud ja vabastab nende kohad. Tagastab, mitu tühistati.
+
+        Kohtade read kustutatakse, sest piirang unique_booked_seat_per_screening lubab
+        kohale ainult ühe rea. select_for_update lukustab broneeringud: kui keegi
+        maksab samal hetkel, ootame ära ja makstud broneeringut enam ei tühista.
+        """
+        with transaction.atomic():
+            pending = self.filter(status=BookingStatus.PENDING).select_for_update().order_by("id")
+            ids = list(pending.values_list("id", flat=True))
+            BookedSeat.objects.filter(booking__in=ids).delete()
+            return Booking.objects.filter(id__in=ids).update(status=BookingStatus.CANCELLED)
 
 
 class Booking(models.Model):
     id = models.AutoField(primary_key=True)
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="bookings", db_column="kasutaja_id")
     screening = models.ForeignKey(Screening, on_delete=models.CASCADE, related_name="bookings", db_column="seansi_id")
-    status = models.CharField(max_length=20, default="ootel", db_default="ootel", db_column="staatus")
+    status = models.CharField(
+        max_length=20, choices=BookingStatus.choices, default="ootel", db_default="ootel", db_column="staatus"
+    )
     total = models.DecimalField(max_digits=8, decimal_places=2, db_column="kogusumma")
     created_at = models.DateTimeField(db_default=Now(), db_column="loodud")
+
+    objects = BookingQuerySet.as_manager()
 
     class Meta:
         db_table = "broneeringud"
 
     def __str__(self):
         return f"Broneering {self.pk}"
+
+    @property
+    def expires_at(self):
+        """Mis ajani saab maksta. Ainult ootel broneeringul, muidu None."""
+        return self.created_at + BOOKING_HOLD if self.status == BookingStatus.PENDING else None
 
 
 class BookedSeat(models.Model):

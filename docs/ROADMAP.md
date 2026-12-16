@@ -18,7 +18,7 @@ Seis: detsember 2026.
 | Filtrid | filmid žanri ja kuupäeva järgi, seansid kuupäeva järgi |
 | Kasutaja konto | registreerumine, sisse- ja väljalogimine, oma andmete muutmine (`/api/auth/`, `/konto`) |
 | Arvustused | sisselogitud kasutaja hindab filmi ühe korra, filmi lehel on keskmine hinne |
-| Piletite broneerimine | kohakaardilt 1–10 kohta, topeltbroneeringu viga, leht "Minu broneeringud" (`/api/bookings/`) |
+| Piletite broneerimine | kohakaardilt 1–10 kohta, topeltbroneeringu viga, aegumine 15 minutiga, tühistamine, leht "Minu broneeringud" (`/api/bookings/`) |
 | Maksed | testmakse: õnnestumine, ebaõnnestumine, uuesti proovimine |
 | Arendusandmed | `manage.py seed_dev_data` |
 | Testid | mudelite piirangud, API, arendusandmete käsk |
@@ -30,14 +30,13 @@ Seis: detsember 2026.
 | --- | --- | --- |
 | Filmide otsing pealkirja ja kino järgi | pole | |
 | Päris makseteenus | kasutusel on testmakse (`cinema/payment_provider.py`) | |
-| Maksmata broneeringu aegumine ja tühistamine | pole, kohad jäävad kinni | |
+| Makstud pileti tagastamine | pole, reeglid on otsustamata (SRS Q8) | |
 | Filmiplakatid | väli `plakati_url` on olemas, arendusandmetes plakateid pole (näidatakse halli kasti) | |
 
 ## Kust edasi minna
 
 | Funktsioon | Mudelid | Mida muuta |
 | --- | --- | --- |
-| Aegumine ja tühistamine | `Booking`, `BookedSeat` | `cinema/booking_views.py`, kohtade vabastamine |
 | Päris makseteenus | `Payment` | `cinema/payment_provider.py` ja `pay_booking` |
 
 ## Sõltuvused
@@ -48,8 +47,7 @@ Broneerimine ──> Maksmine
 
 ## Soovitatud järjekord
 
-1. **Maksmata broneeringu aegumine ja tühistamine** – muidu jäävad maksmata
-   kohad igaveseks kinni.
-2. **Päris makseteenus** testmakse asemele.
+1. **Päris makseteenus** testmakse asemele.
+2. **Makstud pileti tagastamine**, kui reeglid on kokku lepitud.
 
 Tööjaotus on failis [TEAM_WORK_PLAN.md](TEAM_WORK_PLAN.md).
