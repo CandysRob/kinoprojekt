@@ -20,7 +20,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { fetchCinemas, fetchGenres, fetchMovies } from '../api.js'
 import AsyncState from '../components/AsyncState.vue'
 import FilmCard from '../components/FilmCard.vue'
-import { formatDate } from '../format.js'
+import { formatDate, isComingSoon } from '../format.js'
 import { searchFromRoute } from '../search.js'
 
 const route = useRoute()
@@ -28,6 +28,13 @@ const router = useRouter()
 
 // ref() teeb väärtuse reaktiivseks: kui seda muuta, uueneb ka leht
 const films = ref([])
+// Juba linastunud filmid ja eraldi all need, mis alles tulevad (varaseim ees)
+const nowShowing = computed(() => films.value.filter((film) => !isComingSoon(film.release_date)))
+const comingSoon = computed(() =>
+  films.value
+    .filter((film) => isComingSoon(film.release_date))
+    .sort((a, b) => a.release_date.localeCompare(b.release_date)),
+)
 const loading = ref(true)
 const error = ref('')
 // Valitud kuupäev kujul "2026-11-28", tühi = kõik filmid
@@ -116,8 +123,14 @@ function showAll() {
     :empty-text="emptyText"
     @retry="load"
   >
-    <div class="film-grid">
-      <FilmCard v-for="film in films" :key="film.id" :film="film" />
+    <div v-if="nowShowing.length > 0" class="film-grid">
+      <FilmCard v-for="film in nowShowing" :key="film.id" :film="film" />
     </div>
+    <section v-if="comingSoon.length > 0" aria-labelledby="coming-soon">
+      <h2 id="coming-soon" class="section-title">Peagi kinos</h2>
+      <div class="film-grid">
+        <FilmCard v-for="film in comingSoon" :key="film.id" :film="film" />
+      </div>
+    </section>
   </AsyncState>
 </template>
