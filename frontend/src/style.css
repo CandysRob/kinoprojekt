@@ -55,9 +55,9 @@ a { color: var(--dark); }
 .coming-soon h2 { margin: 0 0 0.5rem; }
 .film-row-wrap { position: relative; }
 .film-row { display: flex; gap: 0.75rem; overflow-x: auto; scroll-behavior: smooth; scroll-snap-type: x proximity; scrollbar-width: none; }
-.film-row .film-card { flex: 0 0 116px; padding: 0.4rem; font-size: 0.8rem; line-height: 1.3; scroll-snap-align: start; }
-.film-row .film-card h3 { font-size: 0.8rem; margin-top: 0.3rem; }
-.film-row .film-card .small { font-size: 0.75rem; }
+.film-row .film-card { flex: 0 0 150px; padding: 0.5rem; line-height: 1.35; scroll-snap-align: start; }
+.film-row .film-card h3 { font-size: 0.9rem; margin-top: 0.4rem; }
+.film-row .film-card .small { font-size: 0.8rem; }
 .row-arrow {
   position: absolute; top: 50%; z-index: 1; transform: translateY(-50%);
   display: grid; place-items: center; width: 2.25rem; height: 2.25rem; padding: 0;
