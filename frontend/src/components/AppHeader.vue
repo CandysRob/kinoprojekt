@@ -41,7 +41,7 @@ async function logoutAndLeave() {
       <RouterLink to="/uudised">Uudised</RouterLink>
       <HeaderSearch class="nav-right" />
       <template v-if="currentUser">
-        <RouterLink to="/minu-broneeringud">Minu broneeringud</RouterLink>
+        <RouterLink to="/minu-broneeringud">Piletid</RouterLink>
         <RouterLink to="/konto">{{ currentUser.first_name || currentUser.username }}</RouterLink>
         <button type="button" class="button" @click="logoutAndLeave">Logi välja</button>
       </template>
