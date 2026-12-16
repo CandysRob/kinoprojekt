@@ -27,7 +27,7 @@ async function retry() {
 
 <template>
   <AppHeader />
-  <main class="page">
+  <main class="page" :class="{ wide: route.name === 'films' }">
     <AsyncState :loading="loading" :error="error" @retry="retry">
       <RouterView />
     </AsyncState>
