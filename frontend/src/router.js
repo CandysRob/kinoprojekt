@@ -6,7 +6,7 @@
  */
 import { createRouter, createWebHistory } from 'vue-router'
 
-import { currentUser, loadUser } from './auth.js'
+import { currentUser, loadUser, userError } from './auth.js'
 import AccountView from './views/AccountView.vue'
 import BookingView from './views/BookingView.vue'
 import CinemasView from './views/CinemasView.vue'
@@ -48,10 +48,11 @@ const router = createRouter({
 
 // Enne kaitstud lehe avamist küsime backendilt, kas kasutaja on (ikka veel) sisse logitud.
 // Kui ei ole, läheb ta sisselogimise lehele ja pärast sisselogimist siia tagasi (next).
+// Kui backend ei vasta, jääb aadress samaks ja App.vue näitab lehe asemel viga.
 router.beforeEach(async (to) => {
   if (!to.meta.requiresAuth) return true
   await loadUser()
-  return currentUser.value ? true : { name: 'login', query: { next: to.fullPath } }
+  return currentUser.value || userError.value ? true : { name: 'login', query: { next: to.fullPath } }
 })
 
 export default router

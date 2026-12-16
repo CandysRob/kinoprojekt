@@ -11,12 +11,16 @@ import { fetchCurrentUser, patchCurrentUser, postLogin, postLogout, postRegister
 
 export const currentUser = ref(null)
 
+// Veateade, kui backend ei vastanud ja me ei tea, kas kasutaja on sisse logitud
+export const userError = ref('')
+
 export async function loadUser() {
   try {
     currentUser.value = (await fetchCurrentUser()).user
-  } catch {
-    // Backend ei vasta: käitume nagu külastajaga. Leht ise näitab oma päringu viga.
-    currentUser.value = null
+    userError.value = ''
+  } catch (err) {
+    // Backend ei vasta: see ei tähenda, et kasutaja on välja logitud, seega currentUser jääb samaks
+    userError.value = err.message
   }
 }
 

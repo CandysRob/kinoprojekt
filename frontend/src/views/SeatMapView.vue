@@ -21,7 +21,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { fetchScreening, fetchSeatMap, postBooking } from '../api.js'
-import { currentUser, loadUser } from '../auth.js'
+import { currentUser, loadUser, userError } from '../auth.js'
 import AsyncState from '../components/AsyncState.vue'
 import { formatDate, formatPrice, formatTime } from '../format.js'
 
@@ -112,6 +112,7 @@ async function book() {
   try {
     // Küsime backendilt, sest seanss võis vahepeal aeguda või kasutaja teises aknas välja logida
     await loadUser()
+    if (userError.value) throw new Error(userError.value)
     if (!currentUser.value) return await goToLogin()
     const booking = await postBooking(screening.value.id, selectedIds.value)
     await router.push({ name: 'booking', params: { id: booking.id } })
