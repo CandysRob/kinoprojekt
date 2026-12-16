@@ -26,10 +26,7 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
-from .models import BookedSeat, Cinema, Genre, Movie, News, Review, Screening, Seat
-
-# Ühe broneeringuga saab võtta kuni 10 kohta (SRS FR-4.3)
-MAX_SEATS_PER_BOOKING = 10
+from .models import MAX_SEATS_PER_BOOKING, BookedSeat, Cinema, Genre, Movie, News, Review, Screening, Seat
 from .serializers import (
     CinemaSerializer,
     GenreSerializer,

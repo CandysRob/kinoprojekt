@@ -5,8 +5,9 @@ Avalik API on ainult lugemiseks (filmid, žanrid, kinod, seansid, uudised,
 arvustused). Kasutajate, broneeringute ja maksete andmeid siit ei väljastata.
 Arvustuse juures on ainult kirjutaja eesnimi ja perekonnanime esitäht.
 
-Faili lõpus on kasutaja konto serialiseerijad (auth_views.py). Oma isikuandmeid
-näeb ainult sisselogitud kasutaja ise.
+Faili lõpus on kasutaja konto (auth_views.py) ja broneeringute (booking_views.py)
+serialiseerijad. Oma isikuandmeid ja broneeringuid näeb ainult sisselogitud
+kasutaja ise.
 """
 
 from django.contrib.auth.password_validation import validate_password
@@ -16,7 +17,23 @@ from django.utils import timezone
 from rest_framework import serializers
 from rest_framework.validators import UniqueValidator
 
-from .models import Cinema, Genre, Hall, Movie, News, Review, Screening, User
+from .models import (
+    MAX_SEATS_PER_BOOKING,
+    BookedSeat,
+    Booking,
+    Cinema,
+    Genre,
+    Hall,
+    Movie,
+    News,
+    Payment,
+    PaymentMethod,
+    PaymentStatus,
+    Review,
+    Screening,
+    Seat,
+    User,
+)
 
 USERNAME_TAKEN = "See kasutajanimi on juba kasutusel."
 PASSWORD_TOO_SIMILAR = "Parool on liiga sarnane sinu kasutajanime, nime või e-postiga."
@@ -177,3 +194,78 @@ class RegisterSerializer(serializers.ModelSerializer):
 class LoginSerializer(serializers.Serializer):
     username = serializers.CharField()
     password = serializers.CharField(trim_whitespace=False)
+
+
+class BookedSeatSerializer(serializers.ModelSerializer):
+    row = serializers.CharField(source="seat.row")
+    number = serializers.IntegerField(source="seat.number")
+
+    class Meta:
+        model = BookedSeat
+        fields = ["row", "number", "price"]
+
+
+class BookingSerializer(serializers.ModelSerializer):
+    """Broneering vastuses: seanss (film, kino, saal, aeg), kohad, summa ja olek."""
+
+    screening = ScreeningSerializer(read_only=True)
+    seats = BookedSeatSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Booking
+        fields = ["id", "status", "total", "created_at", "screening", "seats"]
+
+
+class BookingCreateSerializer(serializers.Serializer):
+    """
+    Uue broneeringu päring: {"screening": 5, "seats": [12, 13]} (istekohtade id-d).
+
+    Hinda, summat ega kasutajat päringust ei loeta, need määrab server. Kas koht
+    on vaba, kontrollib alles andmebaas salvestamisel (booking_views.py).
+    """
+
+    screening = serializers.PrimaryKeyRelatedField(queryset=Screening.objects.all())
+    seats = serializers.ListField(
+        child=serializers.IntegerField(),
+        error_messages={
+            "empty": "Vali vähemalt üks koht.",
+            "max_length": f"Korraga saab broneerida kuni {MAX_SEATS_PER_BOOKING} kohta.",
+        },
+        allow_empty=False,
+        max_length=MAX_SEATS_PER_BOOKING,
+    )
+
+    def validate_screening(self, screening):
+        if screening.starts_at <= timezone.now():
+            raise serializers.ValidationError("See seanss on juba alanud, kohti broneerida ei saa.")
+        return screening
+
+    def validate(self, data):
+        seat_ids = data["seats"]
+        if len(set(seat_ids)) != len(seat_ids):
+            raise serializers.ValidationError({"seats": ["Sama koht on valitud mitu korda."]})
+        # Alati id järjekorras: kui kaks broneeringut lisavad samu kohti eri järjekorras,
+        # jääksid nad teineteise järele ootama (deadlock)
+        seats = list(Seat.objects.filter(hall_id=data["screening"].hall_id, id__in=seat_ids).order_by("id"))
+        if len(seats) != len(seat_ids):
+            raise serializers.ValidationError({"seats": ["Valitud kohta selle seansi saalis ei ole."]})
+        data["seats"] = seats
+        return data
+
+
+class PaymentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Payment
+        fields = ["id", "amount", "method", "status", "reference", "paid_at"]
+
+
+class PaymentCreateSerializer(serializers.Serializer):
+    """
+    Makse päring: {"method": "kaart"}. Summa tuleb broneeringust, mitte päringust.
+
+    test_result valib, mida testmakse (payment_provider.py) vastab. Päris makseteenuse
+    korral tuleb see väli eemaldada.
+    """
+
+    method = serializers.ChoiceField(choices=PaymentMethod.choices)
+    test_result = serializers.ChoiceField(choices=PaymentStatus.choices, default=PaymentStatus.SUCCEEDED)

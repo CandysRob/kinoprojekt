@@ -13,6 +13,8 @@ async function request(path, options) {
     error.status = response.status
     // Vigase vormi (400) korral saadab Django iga välja vead: { username: ["..."] }
     error.fields = response.status === 400 ? await response.json() : null
+    // Vastuolu (409), nt koht on juba broneeritud: { detail: "..." }
+    if (response.status === 409) error.message = (await response.json()).detail
     throw error
   }
   return response.json()
@@ -63,6 +65,20 @@ export const fetchCurrentUser = () => getJson('auth/me/')
 export const postRegister = (data) => postJson('auth/register/', data)
 export const postLogin = (data) => postJson('auth/login/', data)
 export const postLogout = () => postJson('auth/logout/')
+
+// GET /api/bookings/ -> sisselogitud kasutaja enda broneeringud, uusimad ees
+export const fetchBookings = () => getJson('bookings/')
+
+// GET /api/bookings/7/ -> üks enda broneering, võõras annab 404
+export const fetchBooking = (id) => getJson(`bookings/${id}/`)
+
+// POST /api/bookings/7/payments/ -> { payment, booking }. Ka ebaõnnestunud makse on tavaline vastus,
+// tulemus on väljal payment.status. testResult valib, mida testmakse vastab.
+export const postPayment = (bookingId, method, testResult) =>
+  postJson(`bookings/${bookingId}/payments/`, { method, test_result: testResult })
+
+// POST /api/bookings/ -> uus broneering, seatIds on istekohtade id-d
+export const postBooking = (screeningId, seatIds) => postJson('bookings/', { screening: screeningId, seats: seatIds })
 
 // GET /api/screenings/5/ -> üks seanss (film, kino, saal, hind)
 export const fetchScreening = (id) => getJson(`screenings/${id}/`)

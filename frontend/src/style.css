@@ -23,6 +23,8 @@ a { color: var(--dark); }
 .page { max-width: 1000px; margin: 0 auto; padding: 1.5rem 1rem 3rem; min-height: 70vh; }
 .muted { color: var(--muted); }
 .small { font-size: 0.875rem; }
+/* Tekst ainult ekraanilugejale */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Päis */
 .site-header {
@@ -81,8 +83,10 @@ a { color: var(--dark); }
 .form { display: grid; gap: 1rem; max-width: 420px; }
 .form .button { justify-self: start; }
 .field { display: grid; gap: 0.25rem; }
-.field input { width: 100%; padding: 0.5rem; border: 1px solid #767676; border-radius: var(--radius); font: inherit; }
+.field input, .field select { width: 100%; padding: 0.5rem; border: 1px solid #767676; border-radius: var(--radius); font: inherit; }
 .field input[aria-invalid="true"] { border: 2px solid #b00020; }
+.choices { margin: 0; padding: 0; border: 0; }
+.choices label { display: block; padding: 0.25rem 0; }
 .error-text { color: #b00020; margin: 0; }
 .button.primary { background: var(--dark); color: var(--surface); }
 .button:disabled { opacity: 0.6; cursor: default; }
@@ -90,10 +94,10 @@ a { color: var(--dark); }
 .account-data dt { color: var(--muted); }
 .account-data dd { margin: 0; overflow-wrap: anywhere; }
 
-/* Uudised ja arvustused */
-.news-item, .review { border-bottom: 1px solid var(--border); padding: 0.75rem 0; }
-.news-item h2 { margin-bottom: 0.25rem; }
-.review p { margin: 0.25rem 0; }
+/* Uudised, arvustused ja broneeringud */
+.news-item, .review, .booking { border-bottom: 1px solid var(--border); padding: 0.75rem 0; }
+.news-item h2, .booking h2 { margin-bottom: 0.25rem; }
+.review p, .booking p { margin: 0.25rem 0; }
 
 /* Nähtav fookus klaviatuuriga liikumisel (NFR-U4) */
 .button:focus-visible, .seat:focus-visible { outline: 3px solid #1a5fb4; outline-offset: 2px; }
