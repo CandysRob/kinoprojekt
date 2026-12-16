@@ -15,7 +15,7 @@ Seis: detsember 2026.
 | Admin-paneel | kõigi tabelite lisamine ja muutmine (`/admin/`) |
 | API | filmid, žanrid, kinod, seansid, istekohtade kaart, uudised, arvustused (`/api/`) |
 | Lehed | filmid, filmi leht koos seansside ja arvustustega, seansid, istekohtade kaart, kinod, uudised |
-| Filtrid | filmid žanri ja kuupäeva järgi, seansid kuupäeva järgi |
+| Otsing ja filtrid | filmid pealkirja, žanri, kino ja kuupäeva järgi, seansid kuupäeva järgi |
 | Kasutaja konto | registreerumine, sisse- ja väljalogimine, oma andmete muutmine (`/api/auth/`, `/konto`) |
 | Arvustused | sisselogitud kasutaja hindab filmi ühe korra, filmi lehel on keskmine hinne |
 | Piletite broneerimine | kohakaardilt 1–10 kohta, topeltbroneeringu viga, aegumine 15 minutiga, tühistamine, leht "Minu broneeringud" (`/api/bookings/`) |
@@ -28,7 +28,6 @@ Seis: detsember 2026.
 
 | Funktsioon | Praegune seis | Jira |
 | --- | --- | --- |
-| Filmide otsing pealkirja ja kino järgi | pole | |
 | Päris makseteenus | kasutusel on testmakse (`cinema/payment_provider.py`) | |
 | Makstud pileti tagastamine | pole, reeglid on otsustamata (SRS Q8) | |
 | Filmiplakatid | väli `plakati_url` on olemas, arendusandmetes plakateid pole (näidatakse halli kasti) | |

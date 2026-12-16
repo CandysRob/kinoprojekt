@@ -7,7 +7,8 @@ need JSON-ina. ReadOnlyModelViewSet annab kaks aadressi:
 
 Filmide ja seansside nimekirja saab filtreerida kuupäeva järgi:
 /api/movies/?date=2026-11-28 ja /api/screenings/?date=2026-11-28
-Filme saab filtreerida ka žanri järgi: /api/movies/?genre=3
+Filme saab filtreerida ka žanri ja kino järgi: /api/movies/?genre=3&cinema=2
+Filmi otsing pealkirja järgi: /api/movies/?search=täht
 
 Uudised: /api/news/ (avaldatud, uusimad ees), /api/news/?cinema=2
 Arvustused: /api/reviews/?movie=5 (ühe filmi arvustused, uusimad ees),
@@ -54,6 +55,8 @@ class CachedListMixin:
 
     def list(self, request, *args, **kwargs):
         key = self.get_cache_key()
+        if key is None:  # seda päringut vahemällu ei panda
+            return super().list(request, *args, **kwargs)
         data = cache.get(key)
         if data is None:
             data = super().list(request, *args, **kwargs).data
@@ -67,6 +70,14 @@ def get_id_filter(request, name, message="Peab olema id (täisarv)."):
     # isascii(): ka "²" on Pythoni jaoks number (isdigit), aga int("²") annab vea
     if value and not (value.isascii() and value.isdigit()):
         raise ValidationError({name: message})
+    return value
+
+
+def get_search_filter(request):
+    """`?search= täht ` -> "täht". Puudumisel või ainult tühikute korral "" (ei filtreeri)."""
+    value = request.query_params.get("search", "").strip()
+    if "\x00" in value:  # PostgreSQL ei luba tekstis nullmärki, ilma kontrollita tuleks 500
+        raise ValidationError({"search": "Otsingus on lubamatu märk."})
     return value
 
 
@@ -100,16 +111,21 @@ def day_range(selected_date):
 class MovieViewSet(CachedListMixin, viewsets.ReadOnlyModelViewSet):
     """
     Filmid pealkirja järgi. `?date=2026-11-28` näitab ainult filme, millel on sel päeval seanss,
-    `?genre=3` ainult selle žanri filme. Filtreid saab kasutada koos.
+    `?genre=3` ainult selle žanri filme, `?cinema=2` filme, millel on selles kinos tulevane seanss.
+    `?search=täht` otsib pealkirja osa järgi, suur- ja väiketähed on samad. Filtreid saab kasutada koos.
     """
 
     cache_seconds = 10 * MINUTE
 
     def get_cache_key(self):
-        # Igal kuupäeva ja žanri kombinatsioonil on oma kirje, ilma filtrita nimekirjal oma
+        # Otsingutekste on lõputult palju ja sama teksti küsitakse harva uuesti, seega neid ei salvesta
+        if get_search_filter(self.request):
+            return None
+        # Igal kuupäeva, žanri ja kino kombinatsioonil on oma kirje, ilma filtrita nimekirjal oma
         selected_date = get_date_filter(self.request) or "all"
         genre = get_id_filter(self.request, "genre") or "all"
-        return f"api:movie:list:{selected_date}:{genre}"
+        cinema = get_id_filter(self.request, "cinema") or "all"
+        return f"api:movie:list:{selected_date}:{genre}:{cinema}"
 
     def get_queryset(self):
         # prefetch_related laeb kõigi filmide žanrid ühe lisapäringuga, mitte iga filmi jaoks eraldi
@@ -121,12 +137,27 @@ class MovieViewSet(CachedListMixin, viewsets.ReadOnlyModelViewSet):
         genre = get_id_filter(self.request, "genre")
         if genre:
             queryset = queryset.filter(genres=genre)
+        search = get_search_filter(self.request)
+        if search:
+            # SQL: pealkiri LIKE '%...%' suurtähtedes. Django muudab kasutaja "%" ja "_" tavalisteks märkideks.
+            queryset = queryset.filter(title__icontains=search)
+
+        # Seansi tingimused kogume kokku ja anname ühele filter()-ile, et need kehtiksid
+        # SAMA seansi kohta. Kaks eraldi filter()-it leiaks ka filmi, millel on sel päeval
+        # seanss ühes kinos ja valitud kinos hoopis teisel päeval.
+        screening = {}
         selected_date = get_date_filter(self.request)
         if selected_date:
-            # Seanss algab sel päeval Eesti aja järgi (vt day_range).
-            # distinct(): film tuleb nimekirja ühe korra, ka siis, kui tal on sel päeval mitu seanssi.
-            start, end = day_range(selected_date)
-            queryset = queryset.filter(screenings__starts_at__gte=start, screenings__starts_at__lt=end).distinct()
+            # Seanss algab sel päeval Eesti aja järgi (vt day_range)
+            screening["screenings__starts_at__gte"], screening["screenings__starts_at__lt"] = day_range(selected_date)
+        cinema = get_id_filter(self.request, "cinema")
+        if cinema:
+            screening["screenings__hall__cinema"] = cinema
+            if not selected_date:
+                screening["screenings__starts_at__gte"] = timezone.now()
+        if screening:
+            # distinct(): film tuleb nimekirja ühe korra, ka siis, kui sobivaid seansse on mitu
+            queryset = queryset.filter(**screening).distinct()
         return queryset
 
     def get_serializer_class(self):

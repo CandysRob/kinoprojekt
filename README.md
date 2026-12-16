@@ -179,7 +179,7 @@ see ei näita. Kirjutada saab ainult sisselogitult: oma [konto](#kasutaja-konto)
 
 | Otspunkt | Mida tagastab |
 | --- | --- |
-| `GET /api/movies/` | kõik filmid koos žanritega; `?genre={id}` ja `?date=AAAA-KK-PP` filtreerivad, ka koos |
+| `GET /api/movies/` | kõik filmid koos žanritega; `?search=` otsib pealkirja osa järgi, `?genre={id}`, `?cinema={id}` (selles kinos on tulevane seanss) ja `?date=AAAA-KK-PP` filtreerivad, ka koos |
 | `GET /api/movies/{id}/` | üks film koos kirjelduse, treileri ja keskmise hindega (`average_rating`) |
 | `GET /api/genres/` | kõik žanrid |
 | `GET /api/cinemas/` | kõik kinod koos saalidega |
@@ -292,8 +292,9 @@ Testid `cinema/test_news_reviews.py` (`NewIndexTests`) kontrollivad
 
 Indeksit ei lisatud veergudele, millel on vähe erinevaid väärtusi, näiteks
 `filmid.väikeväärtus` (tõene/väär) ja `broneeringud.staatus`: seal loeks
-andmebaas niikuinii suure osa tabelist. Admini otsing pealkirja järgi
-(`icontains`, SQL `ILIKE '%...%'`) tavalist B-puu indeksit ei kasuta.
+andmebaas niikuinii suure osa tabelist. Otsing pealkirja järgi adminis ja lehel
+**Filmid** (`icontains`, SQL `LIKE '%...%'`) tavalist B-puu indeksit ei kasuta.
+Filme on vähe, seega loeb andmebaas selleks läbi kogu tabeli.
 
 ## Vahemälu plaan
 
@@ -318,8 +319,12 @@ Arvustusi lisatakse sagedamini kui filme või uudiseid, seega nende puhul ei
 tühjendata kogu vahemälu, vaid kustutatakse ainult selle filmi kirje
 (`api:review:list:5`).
 
+Kino filtriga filmide nimekirjas (`?cinema=2`) võib film olla kuni 10 minutit
+pärast selle viimase seansi algust.
+
 Vahemällu **ei panda**:
 
+- filmide otsingut (`?search=`) – otsingutekste on lõputult palju ja sama teksti küsitakse harva uuesti;
 - kasutaja enda andmeid (broneeringud, maksed, profiil) – need on igal kasutajal erinevad;
 - seansi vabu kohti, kui need API-sse lisatakse. Kui neid siiski vahemällu
   panna, siis ainult mõneks sekundiks ja **pileti broneerimisel või

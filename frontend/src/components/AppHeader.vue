@@ -7,6 +7,7 @@ import { onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { currentUser, loadUser, logout } from '../auth.js'
+import HeaderSearch from './HeaderSearch.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -33,6 +34,7 @@ async function logoutAndLeave() {
       <RouterLink to="/seansid">Seansid</RouterLink>
       <RouterLink to="/kinod">Kinod</RouterLink>
       <RouterLink to="/uudised">Uudised</RouterLink>
+      <HeaderSearch />
       <template v-if="currentUser">
         <RouterLink to="/minu-broneeringud">Minu broneeringud</RouterLink>
         <RouterLink to="/konto">{{ currentUser.first_name || currentUser.username }}</RouterLink>
