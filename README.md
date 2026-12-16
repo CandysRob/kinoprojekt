@@ -179,7 +179,7 @@ see ei näita. Kirjutada saab ainult sisselogitult: oma [konto](#kasutaja-konto)
 
 | Otspunkt | Mida tagastab |
 | --- | --- |
-| `GET /api/movies/` | kõik filmid koos žanritega; `?search=` otsib pealkirja osa järgi, `?genre={id}`, `?cinema={id}` (selles kinos on tulevane seanss) ja `?date=AAAA-KK-PP` filtreerivad, ka koos |
+| `GET /api/movies/` | kõik filmid koos žanritega; `?search=` otsib pealkirja osa järgi (täpitähti pole vaja: `pohjataht` leiab „Põhjatäht”), `?genre={id}`, `?cinema={id}` (selles kinos on tulevane seanss) ja `?date=AAAA-KK-PP` filtreerivad, ka koos |
 | `GET /api/movies/{id}/` | üks film koos kirjelduse, treileri ja keskmise hindega (`average_rating`) |
 | `GET /api/genres/` | kõik žanrid |
 | `GET /api/cinemas/` | kõik kinod koos saalidega |

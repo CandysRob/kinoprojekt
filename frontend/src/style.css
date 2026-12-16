@@ -27,12 +27,12 @@ a { color: var(--dark); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Päis */
-.site-header {
-  display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between;
-  padding: 0.75rem 1rem; background: var(--surface); border-bottom: 1px solid var(--border);
-}
+.site-header { background: var(--surface); border-bottom: 1px solid var(--border); }
+/* Read on üle kogu ekraani, aga sisu algab samalt joonelt kui lehe sisu (.page, 1000px) */
+.header-top, .site-nav { padding: 0.75rem max(1rem, calc((100% - 1000px) / 2 + 1rem)); }
 .brand { font-weight: 700; font-size: 1.15rem; text-decoration: none; }
-.site-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.site-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; padding-block: 0.5rem; border-top: 1px solid var(--border); }
+.nav-right { margin-left: auto; } /* otsing ja kõik pärast seda on rea paremas servas */
 .site-nav a { text-decoration: none; }
 .site-nav a.router-link-active { font-weight: 600; text-decoration: underline; }
 .header-search { display: flex; align-items: center; gap: 0.25rem; }
