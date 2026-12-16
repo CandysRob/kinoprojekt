@@ -28,8 +28,8 @@ a { color: var(--dark); }
 
 /* Päis */
 .site-header { background: var(--surface); border-bottom: 1px solid var(--border); }
-/* Read on üle kogu ekraani, aga sisu algab samalt joonelt kui lehe sisu (.page, 1000px) */
-.header-top, .site-nav { padding: 0.75rem max(1rem, calc((100% - 1000px) / 2 + 1rem)); }
+/* Read on üle kogu ekraani: lehed vasakus, otsing ja konto paremas servas */
+.header-top, .site-nav { padding: 0.75rem clamp(1rem, 2.5vw, 2.5rem); }
 .brand { font-weight: 700; font-size: 1.15rem; text-decoration: none; }
 .site-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; padding-block: 0.5rem; border-top: 1px solid var(--border); }
 .nav-right { margin-left: auto; } /* otsing ja kõik pärast seda on rea paremas servas */
