@@ -19,6 +19,7 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { fetchCinemas, fetchGenres, fetchMovies } from '../api.js'
 import AsyncState from '../components/AsyncState.vue'
+import ComingSoonRow from '../components/ComingSoonRow.vue'
 import FilmCard from '../components/FilmCard.vue'
 import { formatDate, isComingSoon } from '../format.js'
 import { searchFromRoute } from '../search.js'
@@ -51,6 +52,7 @@ const searchText = computed(() => searchFromRoute(route))
 const hasFilters = computed(() => Boolean(searchText.value || selectedGenre.value || selectedCinema.value || selectedDate.value))
 
 const emptyText = computed(() => {
+  if (comingSoon.value.length > 0) return 'Praegu kinos selliseid filme pole. Vaata rida „Peagi kinos”.'
   if (searchText.value || selectedGenre.value || selectedCinema.value) {
     return 'Selliseid filme ei leitud. Muuda otsingut või filtreid.'
   }
@@ -100,6 +102,8 @@ function showAll() {
 </script>
 
 <template>
+  <ComingSoonRow v-if="!error && comingSoon.length > 0" :films="comingSoon" />
+
   <h1>Filmid</h1>
 
   <div class="filters">
@@ -119,18 +123,12 @@ function showAll() {
   <AsyncState
     :loading="loading"
     :error="error"
-    :empty="films.length === 0"
+    :empty="nowShowing.length === 0"
     :empty-text="emptyText"
     @retry="load"
   >
-    <div v-if="nowShowing.length > 0" class="film-grid">
+    <div class="film-grid">
       <FilmCard v-for="film in nowShowing" :key="film.id" :film="film" />
     </div>
-    <section v-if="comingSoon.length > 0" aria-labelledby="coming-soon">
-      <h2 id="coming-soon" class="section-title">Peagi kinos</h2>
-      <div class="film-grid">
-        <FilmCard v-for="film in comingSoon" :key="film.id" :film="film" />
-      </div>
-    </section>
   </AsyncState>
 </template>

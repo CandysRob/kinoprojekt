@@ -50,7 +50,22 @@ a { color: var(--dark); }
 /* Filmide nimekiri */
 .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
 .filters input, .filters select { padding: 0.45rem 0.5rem; border: 1px solid var(--border); border-radius: var(--radius); font: inherit; }
-.section-title { font-size: 1.75rem; margin: 2.5rem 0 1rem; } /* sama suur kui lehe pealkiri */
+/* "Peagi kinos": üks rida, mida saab külgsuunas kerida */
+.coming-soon { margin-bottom: 2.5rem; }
+.coming-soon h2 { font-size: 1.75rem; margin: 0 0 1rem; } /* sama suur kui lehe pealkiri */
+.film-row-wrap { position: relative; }
+.film-row { display: flex; gap: 1rem; overflow-x: auto; scroll-behavior: smooth; scroll-snap-type: x proximity; scrollbar-width: none; }
+.film-row .film-card { flex: 0 0 180px; scroll-snap-align: start; }
+.row-arrow {
+  position: absolute; top: 50%; z-index: 1; transform: translateY(-50%);
+  display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0;
+  border: 1px solid var(--border); border-radius: 50%; background: var(--surface); color: var(--dark);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.25); cursor: pointer;
+}
+.row-arrow.left { left: -0.5rem; }
+.row-arrow.right { right: -0.5rem; }
+@media (max-width: 640px) { .film-row .film-card { flex-basis: calc((100% - 1rem) / 2); } }
+@media (prefers-reduced-motion: reduce) { .film-row { scroll-behavior: auto; } }
 .film-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 1rem; }
 .film-card { padding: 0.75rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
 .film-card a { text-decoration: none; }
@@ -103,7 +118,7 @@ a { color: var(--dark); }
 .review p, .booking p { margin: 0.25rem 0; }
 
 /* Nähtav fookus klaviatuuriga liikumisel (NFR-U4) */
-.button:focus-visible, .icon-button:focus-visible, .seat:focus-visible { outline: 3px solid #1a5fb4; outline-offset: 2px; }
+.button:focus-visible, .icon-button:focus-visible, .row-arrow:focus-visible, .seat:focus-visible { outline: 3px solid #1a5fb4; outline-offset: 2px; }
 .button:disabled { opacity: 0.45; cursor: not-allowed; }
 
 /* Istekohtade kaart (SeatMapView.vue). Olek ei ole ainult värvis: × ja triibud, ✓ */
