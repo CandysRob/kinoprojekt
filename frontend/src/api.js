@@ -63,3 +63,9 @@ export const fetchCurrentUser = () => getJson('auth/me/')
 export const postRegister = (data) => postJson('auth/register/', data)
 export const postLogin = (data) => postJson('auth/login/', data)
 export const postLogout = () => postJson('auth/logout/')
+
+// GET /api/screenings/5/ -> üks seanss (film, kino, saal, hind)
+export const fetchScreening = (id) => getJson(`screenings/${id}/`)
+
+// GET /api/screenings/5/seats/ -> { max_seats, rows: [{ row: "A", seats: [{ id, number, taken }] }] }
+export const fetchSeatMap = (id) => getJson(`screenings/${id}/seats/`)

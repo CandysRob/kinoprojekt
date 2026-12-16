@@ -94,3 +94,42 @@ a { color: var(--dark); }
 .news-item, .review { border-bottom: 1px solid var(--border); padding: 0.75rem 0; }
 .news-item h2 { margin-bottom: 0.25rem; }
 .review p { margin: 0.25rem 0; }
+
+/* Nähtav fookus klaviatuuriga liikumisel (NFR-U4) */
+.button:focus-visible, .seat:focus-visible { outline: 3px solid #1a5fb4; outline-offset: 2px; }
+.button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* Istekohtade kaart (SeatMapView.vue). Olek ei ole ainult värvis: × ja triibud, ✓ */
+.seat-map-scroll { overflow-x: auto; padding: 0.25rem 0 0.5rem; }
+.seat-map { display: inline-flex; flex-direction: column; align-items: center; gap: 0.3rem; min-width: 100%; }
+.screen {
+  width: 80%; margin-bottom: 1rem; padding: 0.25rem; text-align: center; font-size: 0.8rem;
+  letter-spacing: 0.3em; text-transform: uppercase; color: var(--muted); border-top: 4px solid var(--muted);
+}
+.seat-row { display: flex; align-items: center; gap: 0.3rem; }
+.row-label { width: 1.5rem; text-align: center; font-weight: 600; color: var(--muted); }
+.seat {
+  display: inline-grid; place-items: center; width: 2rem; height: 2rem; padding: 0;
+  border: 1px solid var(--dark); border-radius: 6px 6px 3px 3px; background: var(--surface);
+  color: var(--dark); font: inherit; font-size: 0.75rem; cursor: pointer;
+}
+.seat:hover:not(:disabled) { background: #e8e8e8; }
+.seat.selected { background: var(--dark); color: #ffffff; font-weight: 700; }
+.seat.taken {
+  border-color: #bbbbbb; color: #777777; cursor: not-allowed; font-size: 1rem;
+  background: repeating-linear-gradient(45deg, #eeeeee 0 4px, #d6d6d6 4px 8px);
+}
+.seat:disabled:not(.taken) { cursor: not-allowed; opacity: 0.6; }
+.seat-legend { display: flex; flex-wrap: wrap; gap: 1.25rem; padding: 0; margin: 1rem 0; list-style: none; font-size: 0.875rem; }
+.seat-legend li { display: flex; align-items: center; gap: 0.4rem; }
+.seat-legend .seat { cursor: default; }
+.seat-summary { max-width: 420px; padding: 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.seat-summary h2 { margin-top: 0; }
+.seat-summary p { margin: 0.4rem 0; }
+.seat-total { font-size: 1.15rem; }
+.limit-message { padding: 0.5rem 0.75rem; border-left: 4px solid var(--dark); background: #f0f0f0; font-weight: 600; }
+.seat-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+
+@media (max-width: 640px) {
+  .seat { width: 1.75rem; height: 1.75rem; }
+}
