@@ -11,6 +11,7 @@ import AccountView from './views/AccountView.vue'
 import FilmDetailView from './views/FilmDetailView.vue'
 import FilmsView from './views/FilmsView.vue'
 import LoginView from './views/LoginView.vue'
+import MyBookingsView from './views/MyBookingsView.vue'
 import NewsView from './views/NewsView.vue'
 import NotFoundView from './views/NotFoundView.vue'
 import RegisterView from './views/RegisterView.vue'
@@ -29,6 +30,7 @@ const routes = [
   { path: '/logi-sisse', name: 'login', component: LoginView },
   // requiresAuth: lehte näeb ainult sisselogitud kasutaja (vt beforeEach allpool)
   { path: '/konto', name: 'account', component: AccountView, meta: { requiresAuth: true } },
+  { path: '/minu-broneeringud', name: 'bookings', component: MyBookingsView, meta: { requiresAuth: true } },
   // Kõik muud aadressid. Peab olema viimane.
   { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView },
 ]

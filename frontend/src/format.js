@@ -12,6 +12,9 @@ export const formatTime = (value) =>
 // "8.50" -> "8,50 €"
 export const formatPrice = (value) => `${Number(value).toFixed(2).replace('.', ',')} €`
 
+// [{ row: "A", number: 3 }, { row: "A", number: 4 }] -> "A3, A4"
+export const formatSeats = (seats) => seats.map((seat) => `${seat.row}${seat.number}`).join(', ')
+
 // "2026-09-17" -> "2026"
 export const year = (date) => (date ? date.slice(0, 4) : '')
 
