@@ -85,6 +85,66 @@ class ConstraintTests(CinemaTestData):
         self.assertEqual(self.hall.screen_type, "2D")
 
 
+class ScreeningOverlapTests(CinemaTestData):
+    """Ühes saalis ei tohi seansid kattuda (FR-2.10). Olemasolev seanss kestab self.start kuni self.end."""
+
+    message = "Selles saalis on sel ajal juba teine seanss."
+
+    def setUp(self):
+        self.start = self.screening.starts_at
+        self.end = self.screening.ends_at
+
+    def build(self, starts_at, ends_at, hall=None):
+        return Screening(
+            movie=self.movie, hall=hall or self.hall, starts_at=starts_at, ends_at=ends_at, base_price=Decimal("8.50")
+        )
+
+    def test_overlapping_screening_is_rejected(self):
+        minute = timedelta(minutes=1)
+        cases = {
+            "sama aeg": (self.start, self.end),
+            "algab eelmise ajal": (self.end - minute, self.end + timedelta(hours=1)),
+            "lõpeb järgmise ajal": (self.start - timedelta(hours=1), self.start + minute),
+            "teise seansi sees": (self.start + minute, self.end - minute),
+            "katab teise seansi": (self.start - minute, self.end + minute),
+        }
+        for name, (starts_at, ends_at) in cases.items():
+            with self.subTest(name):
+                with self.assertRaisesMessage(ValidationError, self.message):
+                    self.build(starts_at, ends_at).full_clean()
+                # andmebaas keeldub ka siis, kui valideerimine jäetakse vahele
+                with self.assertRaises(IntegrityError), transaction.atomic():
+                    self.build(starts_at, ends_at).save()
+
+    def test_screening_can_start_exactly_when_previous_ends(self):
+        for starts_at, ends_at in (
+            (self.end, self.end + timedelta(hours=2)),
+            (self.start - timedelta(hours=2), self.start),
+        ):
+            with self.subTest(starts_at=starts_at):
+                screening = self.build(starts_at, ends_at)
+                screening.full_clean()
+                screening.save()
+
+    def test_other_hall_can_have_screening_at_same_time(self):
+        other_hall = Hall.objects.create(cinema=self.cinema, name="Saal 2", capacity=50)
+        screening = self.build(self.start, self.end, hall=other_hall)
+        screening.full_clean()
+        screening.save()
+
+    def test_screening_does_not_overlap_with_itself(self):
+        self.screening.ends_at = self.end + timedelta(minutes=10)
+        self.screening.full_clean()
+        self.screening.save()
+
+    def test_moving_screening_onto_another_is_rejected(self):
+        later = self.build(self.end, self.end + timedelta(hours=2))
+        later.save()
+        later.starts_at = self.end - timedelta(minutes=1)
+        with self.assertRaisesMessage(ValidationError, self.message):
+            later.full_clean()
+
+
 class HealthTests(TestCase):
     def test_health_reports_database_ok(self):
         response = self.client.get(reverse("health"))
@@ -93,7 +153,7 @@ class HealthTests(TestCase):
 
 
 class AdminTests(CinemaTestData):
-    def test_admin_pages_load(self):
+    def login_admin(self):
         admin = User.objects.create_superuser(
             username="admin",
             email="admin@example.com",
@@ -103,6 +163,9 @@ class AdminTests(CinemaTestData):
             phone_number="+372 5000 0000",
         )
         self.client.force_login(admin)
+
+    def test_admin_pages_load(self):
+        self.login_admin()
         for name in ("user", "cinema", "hall", "seat", "movie", "genre", "screening", "booking", "payment", "review", "news"):
             for page in ("changelist", "add"):
                 url = reverse(f"admin:cinema_{name}_{page}")
@@ -110,3 +173,37 @@ class AdminTests(CinemaTestData):
                     self.assertEqual(self.client.get(url).status_code, 200)
         url = reverse("admin:cinema_user_change", args=[self.user.pk])
         self.assertEqual(self.client.get(url).status_code, 200)
+
+    def add_screening(self, starts_at, ends_at):
+        """Saadab admini seansi lisamise vormi."""
+        starts_at, ends_at = timezone.localtime(starts_at), timezone.localtime(ends_at)
+        data = {
+            "movie": self.movie.pk,
+            "hall": self.hall.pk,
+            "starts_at_0": starts_at.strftime("%Y-%m-%d"),
+            "starts_at_1": starts_at.strftime("%H:%M:%S"),
+            "ends_at_0": ends_at.strftime("%Y-%m-%d"),
+            "ends_at_1": ends_at.strftime("%H:%M:%S"),
+            "base_price": "8.50",
+        }
+        return self.client.post(reverse("admin:cinema_screening_add"), data)
+
+    def test_admin_shows_error_for_invalid_screening_times(self):
+        self.login_admin()
+        start = self.screening.starts_at
+        hour = timedelta(hours=1)
+        day = timedelta(days=1)
+        cases = (
+            # (algus, lõpp, veateade)
+            (start + hour, start + 3 * hour, "Selles saalis on sel ajal juba teine seanss."),
+            (start + day, start + day, "Seansi lõpp peab olema pärast algust."),
+            (start + day, start + day - hour, "Seansi lõpp peab olema pärast algust."),
+        )
+        for starts_at, ends_at, message in cases:
+            with self.subTest(message=message, ends_at=ends_at):
+                response = self.add_screening(starts_at, ends_at)
+                self.assertContains(response, message, count=1)
+        self.assertEqual(Screening.objects.count(), 1)
+
+        self.assertEqual(self.add_screening(start + day, start + day + hour).status_code, 302)
+        self.assertEqual(Screening.objects.count(), 2)
