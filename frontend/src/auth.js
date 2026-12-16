@@ -7,7 +7,7 @@
  */
 import { ref } from 'vue'
 
-import { fetchCurrentUser, postLogin, postLogout, postRegister } from './api.js'
+import { fetchCurrentUser, patchCurrentUser, postLogin, postLogout, postRegister } from './api.js'
 
 export const currentUser = ref(null)
 
@@ -26,6 +26,10 @@ export async function register(form) {
 
 export async function login(form) {
   currentUser.value = (await postLogin(form)).user
+}
+
+export async function updateProfile(form) {
+  currentUser.value = (await patchCurrentUser(form)).user
 }
 
 export async function logout() {

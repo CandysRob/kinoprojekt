@@ -200,7 +200,7 @@ Nimekirjad on tavalised JSON-massiivid. Puuduva kirje korral tuleb vastus
 Kasutame Django seanssi (küpsis `sessionid`), mitte tokeneid: brauser saadab
 küpsise ise kaasa ja JavaScript seda lugeda ei saa. Iga `POST` vajab CSRF-märki
 päises `X-CSRFToken`, muidu on vastus `403`. Märgi annab `GET /api/auth/me/`
-ja selle lisab `frontend/src/api.js` (`postJson`).
+ja selle lisab `frontend/src/api.js` (`sendJson`).
 
 Parooli reeglid on failis `config/settings.py` (`AUTH_PASSWORD_VALIDATORS`):
 vähemalt 8 märki, mitte ainult numbrid, mitte levinud ega kasutajanime, nime

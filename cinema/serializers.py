@@ -152,7 +152,20 @@ class CurrentUserSerializer(serializers.ModelSerializer):
         fields = ["id", "username", "first_name", "last_name", "email", "phone_number", "date_of_birth"]
 
 
-class RegisterSerializer(serializers.ModelSerializer):
+class ProfileSerializer(serializers.ModelSerializer):
+    """Andmed, mida kasutaja saab ise muuta. Kasutajanime muuta ei saa."""
+
+    class Meta:
+        model = User
+        fields = ["first_name", "last_name", "email", "phone_number", "date_of_birth"]
+
+    def validate_date_of_birth(self, value):
+        if value and value > timezone.localdate():
+            raise serializers.ValidationError("Sünnikuupäev ei saa olla tulevikus.")
+        return value
+
+
+class RegisterSerializer(ProfileSerializer):
     # trim_whitespace=False: tühik parooli alguses või lõpus on parooli osa
     password = serializers.CharField(write_only=True, trim_whitespace=False)
     password_repeat = serializers.CharField(write_only=True, trim_whitespace=False)
@@ -173,11 +186,6 @@ class RegisterSerializer(serializers.ModelSerializer):
         extra_kwargs = {
             "username": {"validators": [UniqueValidator(User.objects.all(), message=USERNAME_TAKEN)]},
         }
-
-    def validate_date_of_birth(self, value):
-        if value and value > timezone.localdate():
-            raise serializers.ValidationError("Sünnikuupäev ei saa olla tulevikus.")
-        return value
 
     def validate(self, data):
         password_repeat = data.pop("password_repeat")

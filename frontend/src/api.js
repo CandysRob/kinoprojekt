@@ -26,16 +26,18 @@ const readCookie = (name) =>
     .find((cookie) => cookie.startsWith(`${name}=`))
     ?.slice(name.length + 1)
 
-async function postJson(path, data = {}) {
-  // Django võtab POST-päringu vastu ainult koos CSRF-märgiga. Märk on küpsises,
+async function sendJson(method, path, data = {}) {
+  // Django võtab muutva päringu vastu ainult koos CSRF-märgiga. Märk on küpsises,
   // mille annab GET /api/auth/me/ (cinema/auth_views.py).
   if (!readCookie('csrftoken')) await fetchCurrentUser()
   return request(path, {
-    method: 'POST',
+    method,
     headers: { 'Content-Type': 'application/json', 'X-CSRFToken': readCookie('csrftoken') },
     body: JSON.stringify(data),
   })
 }
+
+const postJson = (path, data) => sendJson('POST', path, data)
 
 // GET /api/movies/ -> kõik filmid
 // date korral (nt "2026-11-28") ainult filmid, millel on sel päeval seanss, genreId korral ainult selle žanri filmid
@@ -70,11 +72,12 @@ export const fetchNews = () => getJson('news/')
 // GET /api/reviews/?movie=5 -> ühe filmi arvustused, uusimad ees
 export const fetchReviews = (movieId) => getJson(`reviews/?movie=${movieId}`)
 
-// Kasutaja konto. Kõik neli vastavad kujul { user: {...} } või { user: null }.
+// Kasutaja konto. Kõik vastavad kujul { user: {...} } või { user: null }.
 export const fetchCurrentUser = () => getJson('auth/me/')
 export const postRegister = (data) => postJson('auth/register/', data)
 export const postLogin = (data) => postJson('auth/login/', data)
 export const postLogout = () => postJson('auth/logout/')
+export const patchCurrentUser = (data) => sendJson('PATCH', 'auth/me/', data)
 
 // GET /api/screenings/5/ -> üks seanss (film, kino, saal, hind)
 export const fetchScreening = (id) => getJson(`screenings/${id}/`)
