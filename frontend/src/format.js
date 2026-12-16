@@ -15,6 +15,9 @@ export const formatPrice = (value) => `${Number(value).toFixed(2).replace('.', '
 // [{ row: "A", number: 3 }, { row: "A", number: 4 }] -> "A3, A4"
 export const formatSeats = (seats) => seats.map((seat) => `${seat.row}${seat.number}`).join(', ')
 
+// Maksta saab ootel broneeringut, mille seanss pole veel alanud (sama reegel on backendis)
+export const canPay = (booking) => booking.status === 'ootel' && new Date(booking.screening.starts_at) > new Date()
+
 // "2026-09-17" -> "2026"
 export const year = (date) => (date ? date.slice(0, 4) : '')
 

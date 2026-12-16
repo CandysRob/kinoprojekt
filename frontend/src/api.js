@@ -69,6 +69,14 @@ export const postLogout = () => postJson('auth/logout/')
 // GET /api/bookings/ -> sisselogitud kasutaja enda broneeringud, uusimad ees
 export const fetchBookings = () => getJson('bookings/')
 
+// GET /api/bookings/7/ -> üks enda broneering, võõras annab 404
+export const fetchBooking = (id) => getJson(`bookings/${id}/`)
+
+// POST /api/bookings/7/payments/ -> { payment, booking }. Ka ebaõnnestunud makse on tavaline vastus,
+// tulemus on väljal payment.status. testResult valib, mida testmakse vastab.
+export const postPayment = (bookingId, method, testResult) =>
+  postJson(`bookings/${bookingId}/payments/`, { method, test_result: testResult })
+
 // POST /api/bookings/ -> uus broneering, seatIds on istekohtade id-d
 export const postBooking = (screeningId, seatIds) => postJson('bookings/', { screening: screeningId, seats: seatIds })
 
