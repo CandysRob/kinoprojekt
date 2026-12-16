@@ -185,3 +185,34 @@ class ApiSafetyTests(ApiTestData):
     def test_anonymous_users_cannot_write(self):
         self.assertEqual(self.client.post(reverse("movie-list"), {"title": "Uus"}).status_code, 403)
         self.assertEqual(self.client.delete(reverse("movie-detail", args=[self.movie.id])).status_code, 403)
+
+
+class EstonianOrderTests(ApiTestData):
+    """Nimekirjad on eesti tähestiku järjekorras (SRS FR-1.1, FR-1.2)."""
+
+    # Õige järjekord, andmebaasi lisatakse tagurpidi
+    names = ["Pulm", "Põhi", "Saar", "Šokk", "Zoo", "Žanr", "Tuul", "Täht", "Vesi", "Õhk", "Äike", "Öö", "Ülo"]
+
+    def setUp(self):
+        cache.clear()
+
+    def test_movies_genres_and_cinemas_are_in_estonian_order(self):
+        Movie.objects.all().delete()
+        Genre.objects.all().delete()
+        for name in reversed(self.names):
+            Movie.objects.create(title=name)
+            Genre.objects.create(name=name)
+            Cinema.objects.create(name=name)
+        self.assertEqual([m["title"] for m in self.client.get(reverse("movie-list")).json()], self.names)
+        self.assertEqual([g["name"] for g in self.client.get(reverse("genre-list")).json()], self.names)
+        cinemas = [c["name"] for c in self.client.get(reverse("cinema-list")).json()]
+        self.assertEqual([name for name in cinemas if name in self.names], self.names)
+
+    def test_genres_of_a_movie_are_in_alphabetical_order(self):
+        for name in ("Õudus", "Ulme", "Animatsioon"):
+            MovieGenre.objects.create(movie=self.movie, genre=Genre.objects.create(name=name))
+        expected = ["Animatsioon", "Draama", "Ulme", "Õudus"]
+        detail = self.client.get(reverse("movie-detail", args=[self.movie.id])).json()
+        self.assertEqual([g["name"] for g in detail["genres"]], expected)
+        in_list = next(m for m in self.client.get(reverse("movie-list")).json() if m["id"] == self.movie.id)
+        self.assertEqual([g["name"] for g in in_list["genres"]], expected)
