@@ -257,6 +257,17 @@ class BookedSeat(models.Model):
         ]
 
 
+class PaymentStatus(models.TextChoices):
+    SUCCEEDED = "õnnestunud", "Õnnestunud"
+    FAILED = "ebaõnnestunud", "Ebaõnnestunud"
+    CANCELLED = "tühistatud", "Tühistatud"
+
+
+class PaymentMethod(models.TextChoices):
+    CARD = "kaart", "Kaart"
+    BANK_LINK = "pangalink", "Pangalink"
+
+
 class Payment(models.Model):
     id = models.AutoField(primary_key=True)
     booking = models.ForeignKey(Booking, on_delete=models.CASCADE, related_name="payments", db_column="broneeringu_id")
