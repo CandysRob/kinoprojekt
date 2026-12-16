@@ -15,6 +15,7 @@ Seis: oktoober 2026.
 | Admin-paneel | kõigi tabelite lisamine ja muutmine (`/admin/`) |
 | API | filmid, žanrid, kinod, seansid, ainult lugemiseks (`/api/`) |
 | Lehed | filmide nimekiri, filmi leht koos seanssidega, seansside tabel |
+| Kasutaja konto | registreerumine, sisse- ja väljalogimine (`/api/auth/`), leht "Minu konto" |
 | Arendusandmed | `manage.py seed_dev_data` |
 | Testid | mudelite piirangud, API, arendusandmete käsk |
 | Docker | `docker compose`: db, backend, frontend |
@@ -26,7 +27,7 @@ Seis: oktoober 2026.
 | Filmide otsing ja filtrid (žanr, kuupäev, kino) | pole | |
 | Piletite broneerimine | tabelid `broneeringud` ja `broneeritud_kohad` on olemas, API ja leht puuduvad | |
 | Maksed | tabel `maksed` on olemas | |
-| Kasutaja konto (registreerumine, sisselogimine) | kasutajamudel on olemas, lehti pole | |
+| Oma andmete muutmine | leht `/konto` ainult näitab andmeid | |
 | Arvustused | tabel `arvustused` on olemas | |
 | Uudised | tabel `uudised` on olemas | |
 | Filmiplakatid | väli `plakati_url` on olemas, arendusandmetes plakateid pole (näidatakse halli kasti) | |
@@ -56,7 +57,7 @@ Filtrid, uudised   (sõltumatud)
    puudutab kõiki kihte (ORM, API, Vue).
 2. **Uudised** – esimene täiesti uus API osa ja leht.
 3. **Istekohtade kaart** – seansi saali kohad ja juba broneeritud kohad.
-4. **Kasutaja konto** – registreerumine ja sisselogimine.
+4. **Kasutaja konto** – registreerumine ja sisselogimine (tehtud).
 5. **Broneerimine** – kasutada `transaction.atomic`, et kaks inimest ei saaks
    sama kohta (andmebaasi piirang `unique_booked_seat_per_screening` on olemas).
 6. **Arvustused**, siis **maksed**.

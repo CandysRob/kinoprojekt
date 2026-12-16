@@ -18,7 +18,9 @@ ja backendi valiku võrdlus.
 | Admin-paneel | <http://localhost:8000/admin/> |
 | Tervisekontroll | <http://localhost:8000/health/> |
 
-Lehed: **Filmid** (`/`), **filmi leht** (`/filmid/5`) ja **Seansid** (`/seansid`).
+Lehed: **Filmid** (`/`), **filmi leht** (`/filmid/5`), **Seansid** (`/seansid`),
+**Uudised** (`/uudised`), **Registreeru** (`/registreeru`), **Logi sisse**
+(`/logi-sisse`) ja **Minu konto** (`/konto`, ainult sisselogitud kasutajale).
 
 ### Kuidas film andmebaasist ekraanile jõuab
 
@@ -169,8 +171,8 @@ uv run python manage.py seed_dev_data --days 14  # rohkem päevi
 
 ## API
 
-API on ainult lugemiseks. Kasutajate, broneeringute ja maksete andmeid see ei
-näita.
+Avalik API on ainult lugemiseks. Kasutajate, broneeringute ja maksete andmeid
+see ei näita. Kirjutada saab ainult [kasutaja konto](#kasutaja-konto) kaudu.
 
 | Otspunkt | Mida tagastab |
 | --- | --- |
@@ -185,6 +187,31 @@ näita.
 
 Nimekirjad on tavalised JSON-massiivid. Puuduva kirje korral tuleb vastus
 `404`, vigase `movie` väärtuse korral `400`.
+
+### Kasutaja konto
+
+| Otspunkt | Mida teeb |
+| --- | --- |
+| `GET /api/auth/me/` | sisselogitud kasutaja enda andmed või `{"user": null}` |
+| `POST /api/auth/register/` | loob konto ja logib sisse (`201`); vigased väljad annavad `400` koos iga välja teatega |
+| `POST /api/auth/login/` | logib sisse; vale kasutajanimi, vale parool ja mitteaktiivne konto annavad sama teate |
+| `POST /api/auth/logout/` | logib välja |
+
+Kasutame Django seanssi (küpsis `sessionid`), mitte tokeneid: brauser saadab
+küpsise ise kaasa ja JavaScript seda lugeda ei saa. Iga `POST` vajab CSRF-märki
+päises `X-CSRFToken`, muidu on vastus `403`. Märgi annab `GET /api/auth/me/`
+ja selle lisab `frontend/src/api.js` (`postJson`).
+
+Parooli reeglid on failis `config/settings.py` (`AUTH_PASSWORD_VALIDATORS`):
+vähemalt 8 märki, mitte ainult numbrid, mitte levinud ega kasutajanime, nime
+või e-posti sarnane.
+
+Uue lehe saab teha ainult sisselogitud kasutajale, kui lisada selle teele
+failis `frontend/src/router.js` `meta: { requiresAuth: true }`. Külastaja
+suunatakse siis sisselogimise lehele ja pärast sisselogimist tagasi. See on
+ainult mugavus: andmeid peab kaitsma ka API vaade (`IsAuthenticated`).
+
+Testid: `cinema/test_auth.py`.
 
 ## Indeksid
 

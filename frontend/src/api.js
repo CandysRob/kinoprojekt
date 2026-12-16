@@ -5,15 +5,36 @@
  * Djangole (vaata vite.config.js), seega brauser räägib ainult Vitega.
  */
 
-async function getJson(path) {
-  const response = await fetch(`/api/${path}`)
+async function request(path, options) {
+  const response = await fetch(`/api/${path}`, options)
   if (!response.ok) {
     // Viga koos staatuskoodiga, et leht saaks 404 puhul näidata oma teadet
     const error = new Error(`Päring ebaõnnestus (${response.status}). Kas backend töötab?`)
     error.status = response.status
+    // Vigase vormi (400) korral saadab Django iga välja vead: { username: ["..."] }
+    error.fields = response.status === 400 ? await response.json() : null
     throw error
   }
   return response.json()
+}
+
+const getJson = (path) => request(path)
+
+const readCookie = (name) =>
+  document.cookie
+    .split('; ')
+    .find((cookie) => cookie.startsWith(`${name}=`))
+    ?.slice(name.length + 1)
+
+async function postJson(path, data = {}) {
+  // Django võtab POST-päringu vastu ainult koos CSRF-märgiga. Märk on küpsises,
+  // mille annab GET /api/auth/me/ (cinema/auth_views.py).
+  if (!readCookie('csrftoken')) await fetchCurrentUser()
+  return request(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': readCookie('csrftoken') },
+    body: JSON.stringify(data),
+  })
 }
 
 // GET /api/movies/ -> kõik filmid, date korral (nt "2026-11-28") ainult filmid, millel on sel päeval seanss
@@ -36,6 +57,12 @@ export const fetchNews = () => getJson('news/')
 
 // GET /api/reviews/?movie=5 -> ühe filmi arvustused, uusimad ees
 export const fetchReviews = (movieId) => getJson(`reviews/?movie=${movieId}`)
+
+// Kasutaja konto. Kõik neli vastavad kujul { user: {...} } või { user: null }.
+export const fetchCurrentUser = () => getJson('auth/me/')
+export const postRegister = (data) => postJson('auth/register/', data)
+export const postLogin = (data) => postJson('auth/login/', data)
+export const postLogout = () => postJson('auth/logout/')
 
 // GET /api/screenings/5/ -> üks seanss (film, kino, saal, hind)
 export const fetchScreening = (id) => getJson(`screenings/${id}/`)
