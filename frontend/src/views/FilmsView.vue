@@ -11,16 +11,20 @@
   Filtrid: kui kasutaja valib žanri, kino või kuupäeva, käivitab watch() uuesti load()
   ja päring on näiteks GET /api/movies/?genre=3&cinema=2. Filtreerib backend, mitte Vue.
 
-  Otsing: päring läheb teele siis, kui kasutaja pole 300 ms midagi kirjutanud,
-  muidu tuleks iga tähe kohta eraldi päring.
+  Otsing on päises (HeaderSearch.vue) ja tekst tuleb siia aadressist: /?otsing=täht.
 -->
 <script setup>
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
 import { fetchCinemas, fetchGenres, fetchMovies } from '../api.js'
 import AsyncState from '../components/AsyncState.vue'
 import FilmCard from '../components/FilmCard.vue'
 import { formatDate } from '../format.js'
+import { searchFromRoute } from '../search.js'
+
+const route = useRoute()
+const router = useRouter()
 
 // ref() teeb väärtuse reaktiivseks: kui seda muuta, uueneb ka leht
 const films = ref([])
@@ -34,13 +38,13 @@ const selectedGenre = ref('')
 const cinemas = ref([])
 // Valitud kino id, tühi = kõik kinod
 const selectedCinema = ref('')
-// Otsinguväljale kirjutatud tekst
-const searchText = ref('')
+// Päises otsitud tekst
+const searchText = computed(() => searchFromRoute(route))
 
 const hasFilters = computed(() => Boolean(searchText.value || selectedGenre.value || selectedCinema.value || selectedDate.value))
 
 const emptyText = computed(() => {
-  if (searchText.value.trim() || selectedGenre.value || selectedCinema.value) {
+  if (searchText.value || selectedGenre.value || selectedCinema.value) {
     return 'Selliseid filme ei leitud. Muuda otsingut või filtreid.'
   }
   if (selectedDate.value) return `${formatDate(selectedDate.value)} seansse pole. Vali teine kuupäev.`
@@ -59,7 +63,7 @@ async function load() {
     if (genres.value.length === 0) genres.value = await fetchGenres()
     if (cinemas.value.length === 0) cinemas.value = await fetchCinemas()
     const found = await fetchMovies({
-      search: searchText.value.trim(),
+      search: searchText.value,
       genre: selectedGenre.value,
       cinema: selectedCinema.value,
       date: selectedDate.value,
@@ -75,16 +79,13 @@ async function load() {
 onMounted(load)
 // Filtri muutmisel (ka tühjendamisel) laeme filmid uuesti
 watch([selectedDate, selectedGenre, selectedCinema], load)
-
-let searchTimer
 watch(searchText, () => {
-  clearTimeout(searchTimer)
-  searchTimer = setTimeout(load, 300)
+  // Teisele lehele minnes kaob otsing samuti aadressist, siis pole filme enam vaja
+  if (route.name === 'films') load()
 })
-onUnmounted(() => clearTimeout(searchTimer))
 
 function showAll() {
-  searchText.value = ''
+  if (searchText.value) router.replace({ name: 'films' })
   selectedCinema.value = ''
   selectedDate.value = ''
   selectedGenre.value = ''
@@ -94,9 +95,7 @@ function showAll() {
 <template>
   <h1>Filmid</h1>
 
-  <div class="filters" role="search">
-    <label for="search">Otsi filmi</label>
-    <input id="search" v-model="searchText" type="search" placeholder="Pealkiri" autocomplete="off" />
+  <div class="filters">
     <label for="genre">Žanr</label>
     <select id="genre" v-model="selectedGenre">
       <option value="">Kõik žanrid</option>
