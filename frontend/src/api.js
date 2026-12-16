@@ -13,6 +13,8 @@ async function request(path, options) {
     error.status = response.status
     // Vigase vormi (400) korral saadab Django iga välja vead: { username: ["..."] }
     error.fields = response.status === 400 ? await response.json() : null
+    // Vastuolu (409), nt koht on juba broneeritud: { detail: "..." }
+    if (response.status === 409) error.message = (await response.json()).detail
     throw error
   }
   return response.json()
@@ -66,6 +68,9 @@ export const postLogout = () => postJson('auth/logout/')
 
 // GET /api/bookings/ -> sisselogitud kasutaja enda broneeringud, uusimad ees
 export const fetchBookings = () => getJson('bookings/')
+
+// POST /api/bookings/ -> uus broneering, seatIds on istekohtade id-d
+export const postBooking = (screeningId, seatIds) => postJson('bookings/', { screening: screeningId, seats: seatIds })
 
 // GET /api/screenings/5/ -> üks seanss (film, kino, saal, hind)
 export const fetchScreening = (id) => getJson(`screenings/${id}/`)
