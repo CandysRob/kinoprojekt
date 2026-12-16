@@ -65,7 +65,9 @@ watch(selectedDate, load)
       <tbody>
         <tr v-for="screening in screenings" :key="screening.id">
           <td>{{ formatDate(screening.starts_at) }}</td>
-          <td>{{ formatTime(screening.starts_at) }}</td>
+          <td>
+            <RouterLink :to="{ name: 'screening', params: { id: screening.id } }">{{ formatTime(screening.starts_at) }}</RouterLink>
+          </td>
           <td>
             <RouterLink :to="{ name: 'film', params: { id: screening.movie.id } }">{{ screening.movie.title }}</RouterLink>
           </td>
