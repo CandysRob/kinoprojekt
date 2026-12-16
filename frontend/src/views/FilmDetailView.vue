@@ -9,7 +9,8 @@ import { fetchMovie, fetchReviews, fetchScreenings } from '../api.js'
 import AsyncState from '../components/AsyncState.vue'
 import FilmPoster from '../components/FilmPoster.vue'
 import ReviewForm from '../components/ReviewForm.vue'
-import { formatDate, formatLanguage, formatPrice, formatRating, formatTime, isComingSoon, year } from '../format.js'
+import TimeLink from '../components/TimeLink.vue'
+import { formatDate, formatDay, formatLanguages, formatRating, groupBy, isComingSoon, year } from '../format.js'
 
 const props = defineProps({
   id: { type: String, required: true },
@@ -28,7 +29,19 @@ const filmFacts = computed(() => {
   return [genres.map((genre) => genre.name).join(', '), year(release_date), duration, age_rating].filter(Boolean).join(' · ')
 })
 
+// Seansid päevade kaupa ja päeva sees kinode kaupa
+const days = computed(() =>
+  groupBy(screenings.value, (screening) => formatDay(screening.starts_at)).map((day) => ({
+    ...day,
+    cinemas: groupBy(day.items, (screening) => screening.cinema.name),
+  })),
+)
+// Alguses näitame kolme päeva, et arvustused ei jääks liiga alla
+const showAllDays = ref(false)
+const visibleDays = computed(() => (showAllDays.value ? days.value : days.value.slice(0, 3)))
+
 async function load() {
+  showAllDays.value = false
   loading.value = true
   error.value = ''
   try {
@@ -76,29 +89,21 @@ watch(() => props.id, load, { immediate: true })
 
         <h2>Seansid</h2>
         <p v-if="screenings.length === 0" class="muted">Sellel filmil pole praegu seansse.</p>
-        <table v-else class="table">
-          <thead>
-            <tr>
-              <th>Kuupäev</th>
-              <th>Kell</th>
-              <th>Kino</th>
-              <th class="hide-mobile">Saal</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="screening in screenings" :key="screening.id">
-              <td>{{ formatDate(screening.starts_at) }}</td>
-              <td>
-                <RouterLink :to="{ name: 'screening', params: { id: screening.id } }">{{ formatTime(screening.starts_at) }}</RouterLink>
-              </td>
-              <td>
-                {{ screening.cinema.name }}
-                <div class="muted small">{{ formatLanguage(screening) }}</div>
-              </td>
-              <td class="hide-mobile">{{ screening.hall.name }} ({{ formatPrice(screening.base_price) }})</td>
-            </tr>
-          </tbody>
-        </table>
+        <template v-else>
+          <p class="muted">{{ formatLanguages(screenings) }}</p>
+          <section v-for="day in visibleDays" :key="day.key" class="day">
+            <h3>{{ day.key }}</h3>
+            <div v-for="cinema in day.cinemas" :key="cinema.key" class="day-cinema">
+              <p>{{ cinema.key }}</p>
+              <div class="times">
+                <TimeLink v-for="screening in cinema.items" :key="screening.id" :screening="screening" />
+              </div>
+            </div>
+          </section>
+          <button v-if="days.length > visibleDays.length" type="button" class="button" @click="showAllDays = true">
+            Näita kõiki päevi ({{ days.length }})
+          </button>
+        </template>
         <p v-if="screenings.length > 0" class="muted small">Vabade kohtade nägemiseks vali kellaaeg.</p>
 
         <h2>Arvustused</h2>

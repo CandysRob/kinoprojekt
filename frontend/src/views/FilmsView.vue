@@ -20,6 +20,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { fetchCinemas, fetchGenres, fetchMovies } from '../api.js'
 import AsyncState from '../components/AsyncState.vue'
 import ComingSoonRow from '../components/ComingSoonRow.vue'
+import FeaturedFilm from '../components/FeaturedFilm.vue'
 import FilmCard from '../components/FilmCard.vue'
 import { formatDate, isComingSoon } from '../format.js'
 import { searchFromRoute } from '../search.js'
@@ -35,6 +36,12 @@ const comingSoon = computed(() =>
   films.value
     .filter((film) => isComingSoon(film.release_date))
     .sort((a, b) => a.release_date.localeCompare(b.release_date)),
+)
+// Esiletõstetud film: uusim linastunud film, mille töötaja on admin-paneelis esile tõstnud
+const featured = computed(() =>
+  nowShowing.value
+    .filter((film) => film.is_featured)
+    .sort((a, b) => (b.release_date || '').localeCompare(a.release_date || ''))[0],
 )
 const loading = ref(true)
 const error = ref('')
@@ -102,9 +109,9 @@ function showAll() {
 </script>
 
 <template>
-  <ComingSoonRow v-if="!error && comingSoon.length > 0" :films="comingSoon" />
+  <FeaturedFilm v-if="!error && !hasFilters && featured" :film="featured" />
 
-  <h1>Filmid</h1>
+  <component :is="!hasFilters && featured ? 'h2' : 'h1'" class="list-title">Praegu kinos</component>
 
   <div class="filters">
     <select id="genre" aria-label="Žanr" v-model="selectedGenre">
@@ -131,4 +138,6 @@ function showAll() {
       <FilmCard v-for="film in nowShowing" :key="film.id" :film="film" />
     </div>
   </AsyncState>
+
+  <ComingSoonRow v-if="!error && comingSoon.length > 0" :films="comingSoon" />
 </template>

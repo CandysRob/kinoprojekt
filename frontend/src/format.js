@@ -34,3 +34,21 @@ export const formatLanguage = (screening) =>
 
 // Keskmine hinne ühe komakohaga: 4 -> "4,0"
 export const formatRating = (value) => value.toFixed(1).replace('.', ',')
+
+// Mitme seansi keeled korduseta. Kui seansid erinevad, näidatakse kõiki variante.
+export const formatLanguages = (screenings) => [...new Set(screenings.map(formatLanguage))].filter(Boolean).join(' / ')
+
+// Jagab nimekirja rühmadesse, järjekord jääb samaks: [{ key, items: [...] }]
+export function groupBy(items, getKey) {
+  const groups = new Map()
+  for (const item of items) {
+    const key = getKey(item)
+    if (!groups.has(key)) groups.set(key, [])
+    groups.get(key).push(item)
+  }
+  return [...groups].map(([key, list]) => ({ key, items: list }))
+}
+
+// "2026-12-18T18:15:00+02:00" -> "reede, 18. detsember"
+export const formatDay = (value) =>
+  new Date(value).toLocaleDateString('et-EE', { timeZone, weekday: 'long', day: 'numeric', month: 'long' })
