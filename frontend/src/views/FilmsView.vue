@@ -8,13 +8,16 @@
        -> ORM päring PostgreSQL-i tabelisse "filmid" -> JSON.
     4. films.value = [...] ja Vue joonistab kaardid uuesti.
 
-  Filtrid: kui kasutaja valib kuupäeva või žanri, käivitab watch() uuesti load()
-  ja päring on GET /api/movies/?date=2026-11-28&genre=3. Filtreerib backend, mitte Vue.
+  Filtrid: kui kasutaja valib žanri, kino või kuupäeva, käivitab watch() uuesti load()
+  ja päring on näiteks GET /api/movies/?genre=3&cinema=2. Filtreerib backend, mitte Vue.
+
+  Otsing: päring läheb teele siis, kui kasutaja pole 300 ms midagi kirjutanud,
+  muidu tuleks iga tähe kohta eraldi päring.
 -->
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 
-import { fetchGenres, fetchMovies } from '../api.js'
+import { fetchCinemas, fetchGenres, fetchMovies } from '../api.js'
 import AsyncState from '../components/AsyncState.vue'
 import FilmCard from '../components/FilmCard.vue'
 import { formatDate } from '../format.js'
@@ -28,32 +31,61 @@ const selectedDate = ref('')
 const genres = ref([])
 // Valitud žanri id, tühi = kõik žanrid
 const selectedGenre = ref('')
+const cinemas = ref([])
+// Valitud kino id, tühi = kõik kinod
+const selectedCinema = ref('')
+// Otsinguväljale kirjutatud tekst
+const searchText = ref('')
+
+const hasFilters = computed(() => Boolean(searchText.value || selectedGenre.value || selectedCinema.value || selectedDate.value))
 
 const emptyText = computed(() => {
-  if (selectedGenre.value) return 'Selliseid filme ei leitud. Vali teine žanr või kuupäev.'
+  if (searchText.value.trim() || selectedGenre.value || selectedCinema.value) {
+    return 'Selliseid filme ei leitud. Muuda otsingut või filtreid.'
+  }
   if (selectedDate.value) return `${formatDate(selectedDate.value)} seansse pole. Vali teine kuupäev.`
   return 'Filme veel pole. Käivita arendusandmete käsk seed_dev_data.'
 })
 
+// Mitmes päring see on. Aeglane vana vastus ei tohi uue otsingu tulemust üle kirjutada.
+let lastRequest = 0
+
 async function load() {
+  const requestNumber = ++lastRequest
   loading.value = true
   error.value = ''
   try {
-    // Žanrid laeme ainult esimesel korral
+    // Žanrid ja kinod laeme ainult esimesel korral
     if (genres.value.length === 0) genres.value = await fetchGenres()
-    films.value = await fetchMovies(selectedDate.value, selectedGenre.value)
+    if (cinemas.value.length === 0) cinemas.value = await fetchCinemas()
+    const found = await fetchMovies({
+      search: searchText.value.trim(),
+      genre: selectedGenre.value,
+      cinema: selectedCinema.value,
+      date: selectedDate.value,
+    })
+    if (requestNumber === lastRequest) films.value = found
   } catch (err) {
-    error.value = err.message
+    if (requestNumber === lastRequest) error.value = err.message
   } finally {
-    loading.value = false
+    if (requestNumber === lastRequest) loading.value = false
   }
 }
 
 onMounted(load)
 // Filtri muutmisel (ka tühjendamisel) laeme filmid uuesti
-watch([selectedDate, selectedGenre], load)
+watch([selectedDate, selectedGenre, selectedCinema], load)
+
+let searchTimer
+watch(searchText, () => {
+  clearTimeout(searchTimer)
+  searchTimer = setTimeout(load, 300)
+})
+onUnmounted(() => clearTimeout(searchTimer))
 
 function showAll() {
+  searchText.value = ''
+  selectedCinema.value = ''
   selectedDate.value = ''
   selectedGenre.value = ''
 }
@@ -62,15 +94,22 @@ function showAll() {
 <template>
   <h1>Filmid</h1>
 
-  <div class="filters">
+  <div class="filters" role="search">
+    <label for="search">Otsi filmi</label>
+    <input id="search" v-model="searchText" type="search" placeholder="Pealkiri" autocomplete="off" />
     <label for="genre">Žanr</label>
     <select id="genre" v-model="selectedGenre">
       <option value="">Kõik žanrid</option>
       <option v-for="genre in genres" :key="genre.id" :value="genre.id">{{ genre.name }}</option>
     </select>
+    <label for="cinema">Kino</label>
+    <select id="cinema" v-model="selectedCinema">
+      <option value="">Kõik kinod</option>
+      <option v-for="cinema in cinemas" :key="cinema.id" :value="cinema.id">{{ cinema.name }}</option>
+    </select>
     <label for="screening-date">Seansi kuupäev</label>
     <input id="screening-date" v-model="selectedDate" type="date" />
-    <button v-if="selectedDate || selectedGenre" type="button" class="button" @click="showAll">Näita kõiki filme</button>
+    <button v-if="hasFilters" type="button" class="button" @click="showAll">Näita kõiki filme</button>
   </div>
   <p v-if="selectedDate" class="muted">Filmid, mille seanss on {{ formatDate(selectedDate) }}</p>
 

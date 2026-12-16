@@ -42,11 +42,17 @@ async function sendJson(method, path, data = {}) {
 const postJson = (path, data) => sendJson('POST', path, data)
 
 // GET /api/movies/ -> kõik filmid
-// date korral (nt "2026-11-28") ainult filmid, millel on sel päeval seanss, genreId korral ainult selle žanri filmid
-export function fetchMovies(date, genreId) {
+// Kõik filtrid on valikulised ja töötavad koos:
+//   search  - osa pealkirjast
+//   genre   - žanri id
+//   cinema  - kino id, ainult filmid, millel on seal tulevane seanss
+//   date    - nt "2026-11-28", ainult filmid, millel on sel päeval seanss
+export function fetchMovies({ search, genre, cinema, date } = {}) {
   const params = new URLSearchParams()
+  if (search) params.set('search', search)
+  if (genre) params.set('genre', genre)
+  if (cinema) params.set('cinema', cinema)
   if (date) params.set('date', date)
-  if (genreId) params.set('genre', genreId)
   return getJson(`movies/?${params}`)
 }
 
