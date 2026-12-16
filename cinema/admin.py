@@ -113,6 +113,7 @@ class BookedSeatInline(admin.TabularInline):
 class BookingAdmin(admin.ModelAdmin):
     list_display = ("id", "user", "screening", "status", "total", "created_at")
     list_filter = ("status",)
+    readonly_fields = ("created_at",)  # selle paneb andmebaas (db_default)
     inlines = [BookedSeatInline]
 
     def save_related(self, request, form, formsets, change):
@@ -132,6 +133,7 @@ class PaymentAdmin(admin.ModelAdmin):
 class ReviewAdmin(admin.ModelAdmin):
     list_display = ("movie", "user", "rating", "created_at")
     list_filter = ("rating",)
+    readonly_fields = ("created_at",)
 
 
 @admin.register(News)
@@ -139,3 +141,4 @@ class NewsAdmin(admin.ModelAdmin):
     list_display = ("title", "cinema", "author", "published_at")
     list_filter = ("cinema",)
     search_fields = ("title",)
+    readonly_fields = ("created_at",)

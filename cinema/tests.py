@@ -7,7 +7,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import BookedSeat, Booking, Cinema, Hall, Movie, Review, Screening, Seat, User
+from .models import BookedSeat, Booking, Cinema, Hall, Movie, News, Review, Screening, Seat, User
 
 
 class CinemaTestData(TestCase):
@@ -173,6 +173,14 @@ class AdminTests(CinemaTestData):
                     self.assertEqual(self.client.get(url).status_code, 200)
         url = reverse("admin:cinema_user_change", args=[self.user.pk])
         self.assertEqual(self.client.get(url).status_code, 200)
+
+    def test_creation_time_is_filled_in_automatically(self):
+        self.login_admin()
+        response = self.client.post(reverse("admin:cinema_news_add"), {"title": "Mustand", "body": "Tekst"})
+        self.assertEqual(response.status_code, 302)
+        news = News.objects.get()
+        self.assertIsNone(news.published_at)
+        self.assertLess(timezone.now() - news.created_at, timedelta(minutes=1))
 
     def add_screening(self, starts_at, ends_at):
         """Saadab admini seansi lisamise vormi."""

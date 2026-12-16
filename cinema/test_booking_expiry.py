@@ -109,10 +109,8 @@ class CancelBookingTests(ExpiryTestData):
     def test_cancelling_in_admin_frees_the_seats(self):
         admin = User.objects.create_superuser("boss", "boss@example.com", "parool123", first_name="B", last_name="B", phone_number="5")
         self.client.force_login(admin)
-        created = timezone.localtime(self.booking.created_at)
         data = {
             "user": self.mari.pk, "screening": self.screening.pk, "status": "tühistatud", "total": "19.00",
-            "created_at_0": created.strftime("%Y-%m-%d"), "created_at_1": created.strftime("%H:%M:%S"),
             "seats-TOTAL_FORMS": 2, "seats-INITIAL_FORMS": 2, "seats-MIN_NUM_FORMS": 0, "seats-MAX_NUM_FORMS": 1000,
         }
         for i, seat in enumerate(self.booking.seats.order_by("id")):
