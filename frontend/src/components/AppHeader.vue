@@ -1,5 +1,8 @@
 <!--
-  Lehe päis ja menüü. RouterLink vahetab lehte ilma kogu lehte uuesti laadimata.
+  Lehe päis: üleval nimi, selle all menüü eraldi real. Menüüs on vasakul lehed,
+  paremal otsing ja konto.
+
+  RouterLink vahetab lehte ilma kogu lehte uuesti laadimata.
   Külastaja näeb sisselogimise linke, sisselogitud kasutaja oma nime ja väljalogimise nuppu.
 -->
 <script setup>
@@ -28,13 +31,15 @@ async function logoutAndLeave() {
 
 <template>
   <header class="site-header">
-    <RouterLink to="/" class="brand">Kinoprojekt</RouterLink>
+    <div class="header-top">
+      <RouterLink to="/" class="brand">Kinoprojekt</RouterLink>
+    </div>
     <nav class="site-nav" aria-label="Peamenüü">
       <RouterLink to="/">Filmid</RouterLink>
       <RouterLink to="/seansid">Seansid</RouterLink>
       <RouterLink to="/kinod">Kinod</RouterLink>
       <RouterLink to="/uudised">Uudised</RouterLink>
-      <HeaderSearch />
+      <HeaderSearch class="nav-right" />
       <template v-if="currentUser">
         <RouterLink to="/minu-broneeringud">Minu broneeringud</RouterLink>
         <RouterLink to="/konto">{{ currentUser.first_name || currentUser.username }}</RouterLink>
