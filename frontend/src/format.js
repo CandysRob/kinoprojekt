@@ -21,3 +21,7 @@ export const today = () => new Date().toLocaleDateString('sv-SE', { timeZone })
 
 // "Peagi kinos": väljalaskekuupäev on pärast tänast. Täna või varem välja tulnud film ei ole.
 export const isComingSoon = (date) => Boolean(date) && date > today()
+
+// Seansi keel ja subtiitrid: "inglise · subtiitrid: eesti, vene". Mõlemad väljad võivad puududa.
+export const formatLanguage = (screening) =>
+  [screening.language, screening.subtitles && `subtiitrid: ${screening.subtitles}`].filter(Boolean).join(' · ')

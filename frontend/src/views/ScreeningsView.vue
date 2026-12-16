@@ -10,7 +10,7 @@ import { onMounted, ref, watch } from 'vue'
 
 import { fetchScreenings } from '../api.js'
 import AsyncState from '../components/AsyncState.vue'
-import { formatDate, formatPrice, formatTime, today } from '../format.js'
+import { formatDate, formatLanguage, formatPrice, formatTime, today } from '../format.js'
 
 const screenings = ref([])
 const loading = ref(true)
@@ -71,6 +71,7 @@ watch(selectedDate, load)
           </td>
           <td>
             <RouterLink :to="{ name: 'film', params: { id: screening.movie.id } }">{{ screening.movie.title }}</RouterLink>
+            <div class="muted small">{{ formatLanguage(screening) }}</div>
           </td>
           <td>{{ screening.cinema.name }}</td>
           <td class="hide-mobile">{{ screening.hall.name }}</td>

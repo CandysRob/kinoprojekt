@@ -8,7 +8,7 @@ import { ref, watch } from 'vue'
 import { fetchMovie, fetchReviews, fetchScreenings } from '../api.js'
 import AsyncState from '../components/AsyncState.vue'
 import FilmPoster from '../components/FilmPoster.vue'
-import { formatDate, formatPrice, formatTime, isComingSoon, year } from '../format.js'
+import { formatDate, formatLanguage, formatPrice, formatTime, isComingSoon, year } from '../format.js'
 
 const props = defineProps({
   id: { type: String, required: true },
@@ -77,7 +77,10 @@ watch(() => props.id, load, { immediate: true })
               <td>
                 <RouterLink :to="{ name: 'screening', params: { id: screening.id } }">{{ formatTime(screening.starts_at) }}</RouterLink>
               </td>
-              <td>{{ screening.cinema.name }}</td>
+              <td>
+                {{ screening.cinema.name }}
+                <div class="muted small">{{ formatLanguage(screening) }}</div>
+              </td>
               <td class="hide-mobile">{{ screening.hall.name }} ({{ formatPrice(screening.base_price) }})</td>
             </tr>
           </tbody>
