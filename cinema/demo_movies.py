@@ -141,4 +141,28 @@ MOVIES = [
         120, "K-16", "inglise", ["Õudus"], date(2027, 1, 1), False,
         "Event_10328/portrait_medium/Werwulf-2592x3840.jpg", "6RdxeKQIJ3s",
     ),
+    (
+        "Uustulnuk",
+        "Õde ja vend elavad Šotimaa lähedal kahekesi väikesaarel, kuni ametnik tuleb neid sealt välja tõstma.",
+        102, "MS-12", "inglise", ["Komöödia", "Draama"], date(2026, 12, 25), False,
+        "Event_10754/portrait_medium/Incomer_2592x3840.jpg", "0EKz5GumaoM",
+    ),
+    (
+        "Armastatu",
+        "Kuulus režissöör kutsub oma filmi peaossa tütre, kellega ta on aastaid tagasi suhted katkestanud.",
+        135, "MS-12", "hispaania", ["Draama"], date(2026, 12, 25), False,
+        "Event_10749/portrait_medium/ARMASTATU____2592x3840.jpg", "IcsXodr9J18",
+    ),
+    (
+        "Trollipoiss Krussi",
+        "Ulakas trollipoiss hiilib koos õega koopast välja, et näha, milline on elu maa peal.",
+        78, "PERE", "eesti", ["Animatsioon", "Perefilm"], date(2027, 1, 1), False,
+        "Event_10722/portrait_medium/CurlyBurly_EE_Apollo_EPstr_2592x3840.jpg", "Y0u9wVOSBXo",
+    ),
+    (
+        "Võlumets",
+        "Prue läheb Portlandi lähedal metsa oma röövitud venda otsima ja leiab eest võlumaailma.",
+        131, "MS-6", "eesti", ["Animatsioon", "Seiklus", "Fantaasia"], date(2027, 1, 8), False,
+        "Event_10614/portrait_medium/Wildwood_EE_Apollo_EPstr_2592x3840.jpg", "joQV-0qX40Y",
+    ),
 ]
