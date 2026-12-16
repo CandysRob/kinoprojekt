@@ -92,6 +92,9 @@ export const fetchBooking = (id) => getJson(`bookings/${id}/`)
 export const postPayment = (bookingId, method, testResult) =>
   postJson(`bookings/${bookingId}/payments/`, { method, test_result: testResult })
 
+// POST /api/bookings/7/cancel/ -> tühistab maksmata broneeringu, kohad saavad vabaks
+export const postCancelBooking = (id) => postJson(`bookings/${id}/cancel/`)
+
 // POST /api/bookings/ -> uus broneering, seatIds on istekohtade id-d
 export const postBooking = (screeningId, seatIds) => postJson('bookings/', { screening: screeningId, seats: seatIds })
 
