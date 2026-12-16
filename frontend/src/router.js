@@ -8,6 +8,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 
 import { currentUser, loadUser } from './auth.js'
 import AccountView from './views/AccountView.vue'
+import BookingView from './views/BookingView.vue'
 import FilmDetailView from './views/FilmDetailView.vue'
 import FilmsView from './views/FilmsView.vue'
 import LoginView from './views/LoginView.vue'
@@ -31,6 +32,8 @@ const routes = [
   // requiresAuth: lehte näeb ainult sisselogitud kasutaja (vt beforeEach allpool)
   { path: '/konto', name: 'account', component: AccountView, meta: { requiresAuth: true } },
   { path: '/minu-broneeringud', name: 'bookings', component: MyBookingsView, meta: { requiresAuth: true } },
+  // Ühe broneeringu leht, kus saab ka maksta
+  { path: '/minu-broneeringud/:id', name: 'booking', component: BookingView, props: true, meta: { requiresAuth: true } },
   // Kõik muud aadressid. Peab olema viimane.
   { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView },
 ]

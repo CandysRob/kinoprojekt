@@ -10,7 +10,7 @@
   ei ole ainult värvis: broneeritud kohal on "×" ja triibud, valitud kohal "✓"
   ning ekraanilugeja kuuleb olekut aria-label'ist (NFR-U4).
 
-  6.1 "Broneeri" saadab valitud kohad backendile ja avab lehe "Minu broneeringud".
+  6.1 "Broneeri" saadab valitud kohad backendile ja avab broneeringu lehe, kus saab maksta.
   6.2 Külastaja läheb enne sisselogimise lehele ja tuleb siia tagasi. Valik on
       aadressis (?kohad=12,13), et see sisselogimise ajal kaduma ei läheks.
   6.3 Kui keegi jõudis koha enne ära võtta, tuleb teade ja kaart laetakse uuesti.
@@ -113,8 +113,8 @@ async function book() {
     // Küsime backendilt, sest seanss võis vahepeal aeguda või kasutaja teises aknas välja logida
     await loadUser()
     if (!currentUser.value) return await goToLogin()
-    await postBooking(screening.value.id, selectedIds.value)
-    await router.push({ name: 'bookings' })
+    const booking = await postBooking(screening.value.id, selectedIds.value)
+    await router.push({ name: 'booking', params: { id: booking.id } })
   } catch (err) {
     // 400: { screening: ["See seanss on juba alanud..."] }
     bookingError.value = err.fields ? Object.values(err.fields).flat().join(' ') : err.message
