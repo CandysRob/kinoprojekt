@@ -2,8 +2,9 @@
 
 const timeZone = 'Europe/Tallinn'
 
-// "2026-10-28T18:15:00+02:00" -> "28.10.2026"
-export const formatDate = (value) => new Date(value).toLocaleDateString('et-EE', { timeZone })
+// "2026-12-05T18:15:00+02:00" -> "05.12.2026". Ilma 2-digit valikuta tuleks "5.12.2026".
+export const formatDate = (value) =>
+  new Date(value).toLocaleDateString('et-EE', { timeZone, day: '2-digit', month: '2-digit', year: 'numeric' })
 
 // "2026-10-28T18:15:00+02:00" -> "18:15"
 export const formatTime = (value) =>
