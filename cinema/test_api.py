@@ -227,3 +227,37 @@ class IdFilterTests(ApiTestData):
                     self.assertEqual(self.client.get(reverse(name), {parameter: value}).status_code, 400)
             with self.subTest(name=name, value="väga suur"):
                 self.assertEqual(self.client.get(reverse(name), {parameter: "9" * 30}).status_code, 200)
+
+
+class MovieGenreFilterTests(ApiTestData):
+    def setUp(self):
+        cache.clear()
+
+    def titles(self, **filters):
+        return [m["title"] for m in self.client.get(reverse("movie-list"), filters).json()]
+
+    def test_shows_only_movies_of_the_genre(self):
+        comedy = Genre.objects.create(name="Komöödia")
+        MovieGenre.objects.create(movie=self.movie, genre=comedy)
+        MovieGenre.objects.create(movie=self.other_movie, genre=comedy)
+        self.assertEqual(self.titles(genre=self.drama.id), ["Põhjatäht"])
+        self.assertEqual(self.titles(genre=comedy.id), ["Aurora", "Põhjatäht"])
+        self.assertEqual(self.titles(), ["Aurora", "Põhjatäht"])
+
+    def test_filtered_movie_still_shows_all_its_genres(self):
+        comedy = Genre.objects.create(name="Komöödia")
+        MovieGenre.objects.create(movie=self.movie, genre=comedy)
+        movie = self.client.get(reverse("movie-list"), {"genre": comedy.id}).json()[0]
+        self.assertEqual([g["name"] for g in movie["genres"]], ["Draama", "Komöödia"])
+
+    def test_genre_and_date_work_together(self):
+        day = timezone.localdate(self.screening.starts_at).isoformat()
+        other_day = timezone.localdate(self.later_screening.starts_at).isoformat()
+        self.assertEqual(self.titles(genre=self.drama.id, date=day), ["Põhjatäht"])
+        self.assertEqual(self.titles(genre=self.drama.id, date=other_day), [])
+
+    def test_unknown_genre_gives_empty_list_and_invalid_gives_400(self):
+        self.assertEqual(self.titles(genre=999999), [])
+        for value in ("draama", "-1", "1.5", "²"):
+            with self.subTest(value=value):
+                self.assertEqual(self.client.get(reverse("movie-list"), {"genre": value}).status_code, 400)

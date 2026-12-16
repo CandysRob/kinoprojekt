@@ -7,6 +7,7 @@ need JSON-ina. ReadOnlyModelViewSet annab kaks aadressi:
 
 Filmide ja seansside nimekirja saab filtreerida kuupäeva järgi:
 /api/movies/?date=2026-11-28 ja /api/screenings/?date=2026-11-28
+Filme saab filtreerida ka žanri järgi: /api/movies/?genre=3
 
 Uudised: /api/news/ (avaldatud, uusimad ees), /api/news/?cinema=2
 Arvustused: /api/reviews/?movie=5 (ühe filmi arvustused, uusimad ees)
@@ -98,19 +99,30 @@ def day_range(selected_date):
 
 
 class MovieViewSet(CachedListMixin, viewsets.ReadOnlyModelViewSet):
-    """Filmid pealkirja järgi. `?date=2026-11-28` näitab ainult filme, millel on sel päeval seanss."""
+    """
+    Filmid pealkirja järgi. `?date=2026-11-28` näitab ainult filme, millel on sel päeval seanss,
+    `?genre=3` ainult selle žanri filme. Filtreid saab kasutada koos.
+    """
 
     cache_seconds = 10 * MINUTE
 
     def get_cache_key(self):
-        # Igal kuupäeval on oma kirje, ilma filtrita nimekirjal oma
-        return f"api:movie:list:{get_date_filter(self.request) or 'all'}"
+        # Igal kuupäeva ja žanri kombinatsioonil on oma kirje, ilma filtrita nimekirjal oma
+        selected_date = get_date_filter(self.request) or "all"
+        genre = get_id_filter(self.request, "genre") or "all"
+        return f"api:movie:list:{selected_date}:{genre}"
 
     def get_queryset(self):
         # prefetch_related laeb kõigi filmide žanrid ühe lisapäringuga, mitte iga filmi jaoks eraldi
         queryset = Movie.objects.prefetch_related("genres").order_by("title")
+        if self.action != "list":
+            return queryset
+
+        genre = get_id_filter(self.request, "genre")
+        if genre:
+            queryset = queryset.filter(genres=genre)
         selected_date = get_date_filter(self.request)
-        if self.action == "list" and selected_date:
+        if selected_date:
             # Seanss algab sel päeval Eesti aja järgi (vt day_range).
             # distinct(): film tuleb nimekirja ühe korra, ka siis, kui tal on sel päeval mitu seanssi.
             start, end = day_range(selected_date)

@@ -37,7 +37,7 @@ watch(selectedDate, load)
 <template>
   <h1>Seansid</h1>
 
-  <div class="date-filter">
+  <div class="filters">
     <label for="screening-date">Kuupäev</label>
     <input id="screening-date" v-model="selectedDate" type="date" />
     <button v-if="selectedDate" type="button" class="button" @click="selectedDate = ''">Näita kõiki seansse</button>

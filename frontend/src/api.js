@@ -37,8 +37,17 @@ async function postJson(path, data = {}) {
   })
 }
 
-// GET /api/movies/ -> kõik filmid, date korral (nt "2026-11-28") ainult filmid, millel on sel päeval seanss
-export const fetchMovies = (date) => getJson(date ? `movies/?date=${date}` : 'movies/')
+// GET /api/movies/ -> kõik filmid
+// date korral (nt "2026-11-28") ainult filmid, millel on sel päeval seanss, genreId korral ainult selle žanri filmid
+export function fetchMovies(date, genreId) {
+  const params = new URLSearchParams()
+  if (date) params.set('date', date)
+  if (genreId) params.set('genre', genreId)
+  return getJson(`movies/?${params}`)
+}
+
+// GET /api/genres/ -> kõik žanrid
+export const fetchGenres = () => getJson('genres/')
 
 // GET /api/movies/5/ -> üks film
 export const fetchMovie = (id) => getJson(`movies/${id}/`)
