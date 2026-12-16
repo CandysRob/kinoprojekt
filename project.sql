@@ -4,6 +4,8 @@
 
 -- Vajalik seansside kattumise piirangu jaoks (screening_no_overlap_in_hall)
 create extension if not exists btree_gist;
+-- Filmi otsing ilma täpitähtedeta (pohjataht leiab Põhjatäht)
+create extension if not exists unaccent;
 
 -- Kasutajad
 create table "user"

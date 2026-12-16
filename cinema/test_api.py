@@ -284,6 +284,15 @@ class MovieSearchTests(ApiTestData):
                 self.assertEqual(self.titles(search=search), ["Põhjatäht"])
         self.assertEqual(self.titles(search="puudub"), [])
 
+    def test_estonian_letters_can_be_typed_without_dots(self):
+        Movie.objects.create(title="Öine Šokk Žürii")
+        for search in ("pohjataht", "POHJA", "taht", "põhjataht"):
+            with self.subTest(search=search):
+                self.assertEqual(self.titles(search=search), ["Põhjatäht"])
+        for search in ("oine", "sokk", "zurii", "ÖINE ŠOKK ŽÜRII"):
+            with self.subTest(search=search):
+                self.assertEqual(self.titles(search=search), ["Öine Šokk Žürii"])
+
     def test_empty_search_returns_all_movies(self):
         for search in ("", "   "):
             with self.subTest(search=search):

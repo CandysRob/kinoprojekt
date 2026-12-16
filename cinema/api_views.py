@@ -112,7 +112,8 @@ class MovieViewSet(CachedListMixin, viewsets.ReadOnlyModelViewSet):
     """
     Filmid pealkirja järgi. `?date=2026-11-28` näitab ainult filme, millel on sel päeval seanss,
     `?genre=3` ainult selle žanri filme, `?cinema=2` filme, millel on selles kinos tulevane seanss.
-    `?search=täht` otsib pealkirja osa järgi, suur- ja väiketähed on samad. Filtreid saab kasutada koos.
+    `?search=täht` otsib pealkirja osa järgi, suur- ja väiketähed on samad
+    ning täpitähti pole vaja ("pohjataht" leiab "Põhjatäht"). Filtreid saab kasutada koos.
     """
 
     cache_seconds = 10 * MINUTE
@@ -140,7 +141,8 @@ class MovieViewSet(CachedListMixin, viewsets.ReadOnlyModelViewSet):
         search = get_search_filter(self.request)
         if search:
             # SQL: pealkiri LIKE '%...%' suurtähtedes. Django muudab kasutaja "%" ja "_" tavalisteks märkideks.
-            queryset = queryset.filter(title__icontains=search)
+            # unaccent võtab täpid ära nii pealkirjast kui otsingust: õ, ö -> o, ä -> a, ü -> u, š -> s, ž -> z.
+            queryset = queryset.filter(title__unaccent__icontains=search)
 
         # Seansi tingimused kogume kokku ja anname ühele filter()-ile, et need kehtiksid
         # SAMA seansi kohta. Kaks eraldi filter()-it leiaks ka filmi, millel on sel päeval
