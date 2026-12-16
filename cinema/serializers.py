@@ -19,6 +19,7 @@ from rest_framework.validators import UniqueValidator
 from .models import Cinema, Genre, Hall, Movie, News, Review, Screening, User
 
 USERNAME_TAKEN = "See kasutajanimi on juba kasutusel."
+PASSWORD_TOO_SIMILAR = "Parool on liiga sarnane sinu kasutajanime, nime või e-postiga."
 
 
 class GenreSerializer(serializers.ModelSerializer):
@@ -159,7 +160,9 @@ class RegisterSerializer(serializers.ModelSerializer):
             user = User(**{name: value for name, value in data.items() if name != "password"})
             validate_password(data["password"], user)
         except DjangoValidationError as error:
-            raise serializers.ValidationError({"password": error.messages})
+            # Django enda teade sarnasuse kohta sisaldab ingliskeelset väljanime ("username")
+            messages = [PASSWORD_TOO_SIMILAR if e.code == "password_too_similar" else e.messages[0] for e in error.error_list]
+            raise serializers.ValidationError({"password": messages})
         return data
 
     def create(self, validated_data):
