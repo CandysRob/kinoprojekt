@@ -25,3 +25,6 @@ export const isComingSoon = (date) => Boolean(date) && date > today()
 // Seansi keel ja subtiitrid: "inglise · subtiitrid: eesti, vene". Mõlemad väljad võivad puududa.
 export const formatLanguage = (screening) =>
   [screening.language, screening.subtitles && `subtiitrid: ${screening.subtitles}`].filter(Boolean).join(' · ')
+
+// Keskmine hinne ühe komakohaga: 4 -> "4,0"
+export const formatRating = (value) => value.toFixed(1).replace('.', ',')

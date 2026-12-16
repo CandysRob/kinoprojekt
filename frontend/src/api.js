@@ -81,3 +81,6 @@ export const fetchScreening = (id) => getJson(`screenings/${id}/`)
 
 // GET /api/screenings/5/seats/ -> { max_seats, rows: [{ row: "A", seats: [{ id, number, taken }] }] }
 export const fetchSeatMap = (id) => getJson(`screenings/${id}/seats/`)
+
+// POST /api/reviews/ -> lisab sisselogitud kasutaja arvustuse
+export const postReview = (data) => postJson('reviews/', data)

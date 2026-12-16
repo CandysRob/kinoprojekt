@@ -61,8 +61,11 @@ class MovieListSerializer(serializers.ModelSerializer):
 
 
 class MovieDetailSerializer(MovieListSerializer):
+    # Arvutab MovieViewSet.get_queryset. null, kui filmil pole ühtegi hinnet.
+    average_rating = serializers.FloatField(read_only=True)
+
     class Meta(MovieListSerializer.Meta):
-        fields = MovieListSerializer.Meta.fields + ["description", "trailer_url"]
+        fields = MovieListSerializer.Meta.fields + ["description", "trailer_url", "average_rating"]
 
 
 class ScreeningMovieSerializer(serializers.ModelSerializer):
@@ -113,6 +116,32 @@ class ReviewSerializer(serializers.ModelSerializer):
         # "Artur K." – kogu nime ja e-posti avalikult ei näidata
         initial = f" {review.user.last_name[:1]}." if review.user.last_name else ""
         return f"{review.user.first_name}{initial}"
+
+
+class ReviewCreateSerializer(serializers.ModelSerializer):
+    """Uus arvustus. Kirjutaja on alati sisselogitud kasutaja, seda päringust ei loeta."""
+
+    rating = serializers.IntegerField(
+        min_value=1,
+        max_value=5,
+        # Iga vigase hinde korral sama teade (SRS FR-8.2)
+        error_messages=dict.fromkeys(
+            ["required", "null", "invalid", "min_value", "max_value", "max_string_length"],
+            "Hinnang peab olema vahemikus 1–5.",
+        ),
+    )
+
+    class Meta:
+        model = Review
+        fields = ["movie", "rating", "comment"]
+
+    def validate_comment(self, value):
+        return value or None  # tühi kommentaar on andmebaasis null
+
+    def validate(self, data):
+        if Review.objects.filter(user=self.context["request"].user, movie=data["movie"]).exists():
+            raise serializers.ValidationError("Oled seda filmi juba arvustanud.")
+        return data
 
 
 class CurrentUserSerializer(serializers.ModelSerializer):

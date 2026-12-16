@@ -5,7 +5,7 @@ from django.db import connection
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import Cinema, News, Review, User
+from .models import Cinema, Movie, News, Review, User
 from .test_api import ApiTestData
 
 
@@ -99,3 +99,81 @@ class NewIndexTests(NewsReviewData):
         queryset = Review.objects.filter(movie_id=self.movie.id).order_by("-created_at")[:50]
         sql, params = queryset.query.sql_with_params()
         self.assertIn("review_movie_created_idx", self.explain(sql, params))
+
+
+class WriteReviewTests(NewsReviewData):
+    """SRS FR-8.1 – 8.3."""
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.writer = User.objects.create_user(
+            "kati", "kati@example.com", "salajane-parool-123", first_name="Kati", last_name="Kask", phone_number="+372 5000 0001"
+        )
+        cls.new_movie = Movie.objects.create(title="Uus film", duration_minutes=90)
+
+    def setUp(self):
+        cache.clear()
+        self.client.force_login(self.writer)
+
+    def review(self, **changes):
+        data = {"movie": self.new_movie.id, "rating": 4, "comment": "Hea film.", **changes}
+        return self.client.post(reverse("review-list"), data, content_type="application/json")
+
+    def reviews(self):
+        return self.client.get(reverse("review-list"), {"movie": self.new_movie.id}).json()
+
+    def average(self):
+        return self.client.get(reverse("movie-detail", args=[self.new_movie.id])).json()["average_rating"]
+
+    def test_new_review_appears_in_the_list(self):
+        self.assertEqual(self.reviews(), [])  # tühi nimekiri on nüüd vahemälus
+        response = self.review()
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(self.reviews(), [response.json()])
+        self.assertEqual(response.json()["author"], "Kati K.")
+
+    def test_comment_is_optional(self):
+        self.assertEqual(self.review(comment="").status_code, 201)
+        self.assertIsNone(self.reviews()[0]["comment"])
+
+    def test_rating_must_be_whole_number_from_1_to_5(self):
+        for rating in (0, 6, -1, 4.5, "", "x", None):
+            with self.subTest(rating=rating):
+                response = self.review(rating=rating)
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response.json(), {"rating": ["Hinnang peab olema vahemikus 1–5."]})
+        self.assertEqual(self.reviews(), [])
+
+    def test_lowest_and_highest_rating_are_accepted(self):
+        for rating in (1, 5):
+            with self.subTest(rating=rating):
+                self.assertEqual(self.review(rating=rating).status_code, 201)
+                Review.objects.filter(user=self.writer).delete()
+
+    def test_visitor_cannot_write(self):
+        self.client.logout()
+        self.assertEqual(self.review().status_code, 403)
+        self.assertEqual(self.reviews(), [])
+
+    def test_author_is_always_the_logged_in_user(self):
+        other = User.objects.exclude(pk=self.writer.pk).first()
+        self.review(user=other.pk)
+        self.assertEqual(Review.objects.get(movie=self.new_movie).user, self.writer)
+
+    def test_one_review_per_movie(self):
+        self.review()
+        response = self.review(rating=1)
+        self.assertEqual(response.json(), {"non_field_errors": ["Oled seda filmi juba arvustanud."]})
+        self.assertEqual(len(self.reviews()), 1)
+
+    def test_unknown_movie_is_rejected(self):
+        self.assertEqual(list(self.review(movie=999999).json()), ["movie"])
+
+    def test_average_rating(self):
+        self.assertIsNone(self.average())
+        self.review(rating=4)
+        other = User.objects.exclude(pk=self.writer.pk).first()
+        Review.objects.create(user=other, movie=self.new_movie, rating=5)
+        Review.objects.create(user=other, movie=self.new_movie, rating=None)  # ilma hindeta ei loe
+        self.assertEqual(self.average(), 4.5)

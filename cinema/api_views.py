@@ -10,7 +10,8 @@ Filmide ja seansside nimekirja saab filtreerida kuupäeva järgi:
 Filme saab filtreerida ka žanri järgi: /api/movies/?genre=3
 
 Uudised: /api/news/ (avaldatud, uusimad ees), /api/news/?cinema=2
-Arvustused: /api/reviews/?movie=5 (ühe filmi arvustused, uusimad ees)
+Arvustused: /api/reviews/?movie=5 (ühe filmi arvustused, uusimad ees),
+POST /api/reviews/ lisab arvustuse (ainult sisselogitud kasutaja)
 Istekohtade kaart: /api/screenings/5/seats/ (saali kohad ridade kaupa, broneeritud märgitud)
 
 Nimekirjad (list) on vahemälus, vaata README "Vahemälu plaan" ja cinema/signals.py.
@@ -20,9 +21,9 @@ from datetime import date, datetime, time, timedelta
 from itertools import groupby
 
 from django.core.cache import cache
-from django.db.models import Q
+from django.db.models import Avg, Q
 from django.utils import timezone
-from rest_framework import mixins, viewsets
+from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
@@ -37,6 +38,7 @@ from .serializers import (
     MovieDetailSerializer,
     MovieListSerializer,
     NewsSerializer,
+    ReviewCreateSerializer,
     ReviewSerializer,
     ScreeningSerializer,
 )
@@ -116,7 +118,8 @@ class MovieViewSet(CachedListMixin, viewsets.ReadOnlyModelViewSet):
         # prefetch_related laeb kõigi filmide žanrid ühe lisapäringuga, mitte iga filmi jaoks eraldi
         queryset = Movie.objects.prefetch_related("genres").order_by("title")
         if self.action != "list":
-            return queryset
+            # Filmi lehel on ka keskmine hinne (ilma hindeta arvustusi AVG ei arvesta)
+            return queryset.annotate(average_rating=Avg("reviews__rating"))
 
         genre = get_id_filter(self.request, "genre")
         if genre:
@@ -236,7 +239,12 @@ class NewsViewSet(CachedListMixin, viewsets.ReadOnlyModelViewSet):
 
 
 class ReviewViewSet(CachedListMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
-    """Ühe filmi arvustused, uusimad ees: /api/reviews/?movie=5 (movie on kohustuslik)."""
+    """
+    Ühe filmi arvustused, uusimad ees: /api/reviews/?movie=5 (movie on kohustuslik).
+
+    POST /api/reviews/ {"movie": 5, "rating": 4, "comment": "..."} lisab sisselogitud kasutaja
+    arvustuse. Külastaja saab vastuse 403 (settings.py: IsAuthenticatedOrReadOnly).
+    """
 
     serializer_class = ReviewSerializer
     cache_seconds = 10 * MINUTE
@@ -255,6 +263,13 @@ class ReviewViewSet(CachedListMixin, mixins.ListModelMixin, viewsets.GenericView
     def get_queryset(self):
         # WHERE filmi_id = 5 ORDER BY loodud DESC kasutab indeksit review_movie_created_idx
         return Review.objects.select_related("user").filter(movie_id=self.get_movie()).order_by("-created_at")[: self.latest_count]
+
+    def create(self, request):
+        serializer = ReviewCreateSerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        review = serializer.save(user=request.user)  # signals.py kustutab selle filmi arvustused vahemälust
+        review.refresh_from_db()  # loomise aja paneb andmebaas
+        return Response(ReviewSerializer(review).data, status=status.HTTP_201_CREATED)
 
 
 def review_cache_key(movie_id):
