@@ -50,7 +50,7 @@ a { color: var(--dark); }
 /* Filmide nimekiri */
 .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
 .filters input, .filters select { padding: 0.45rem 0.5rem; border: 1px solid var(--border); border-radius: var(--radius); font: inherit; }
-/* "Peagi kinos": üks rida, mida saab külgsuunas kerida */
+/* "Varsti kinos": üks rida, mida saab külgsuunas kerida */
 .coming-soon { margin-bottom: 2.5rem; }
 .coming-soon h2 { font-size: 1.75rem; margin: 0 0 1rem; } /* sama suur kui lehe pealkiri */
 .film-row-wrap { position: relative; }

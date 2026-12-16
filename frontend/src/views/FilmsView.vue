@@ -52,7 +52,7 @@ const searchText = computed(() => searchFromRoute(route))
 const hasFilters = computed(() => Boolean(searchText.value || selectedGenre.value || selectedCinema.value || selectedDate.value))
 
 const emptyText = computed(() => {
-  if (comingSoon.value.length > 0) return 'Praegu kinos selliseid filme pole. Vaata rida „Peagi kinos”.'
+  if (comingSoon.value.length > 0) return 'Praegu kinos selliseid filme pole. Vaata rida „Varsti kinos”.'
   if (searchText.value || selectedGenre.value || selectedCinema.value) {
     return 'Selliseid filme ei leitud. Muuda otsingut või filtreid.'
   }

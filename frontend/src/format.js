@@ -25,7 +25,7 @@ export const year = (date) => (date ? date.slice(0, 4) : '')
 // Tänane kuupäev Eesti aja järgi, nt "2026-10-28" (sv-SE annab just sellise kuju)
 export const today = () => new Date().toLocaleDateString('sv-SE', { timeZone })
 
-// "Peagi kinos": väljalaskekuupäev on pärast tänast. Täna või varem välja tulnud film ei ole.
+// "Varsti kinos": väljalaskekuupäev on pärast tänast. Täna või varem välja tulnud film ei ole.
 export const isComingSoon = (date) => Boolean(date) && date > today()
 
 // Seansi keel ja subtiitrid: "inglise · subtiitrid: eesti, vene". Mõlemad väljad võivad puududa.

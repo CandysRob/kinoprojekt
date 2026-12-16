@@ -67,7 +67,7 @@ watch(() => props.id, load, { immediate: true })
       <FilmPoster :title="film.title" :url="film.poster_url" />
       <div>
         <h1>{{ film.title }}</h1>
-        <p v-if="isComingSoon(film.release_date)"><strong>Peagi kinos</strong></p>
+        <p v-if="isComingSoon(film.release_date)"><strong>Varsti kinos</strong></p>
         <p class="muted">{{ filmFacts }}</p>
         <p>{{ film.description || 'Kirjeldus puudub.' }}</p>
         <p v-if="film.trailer_url">
