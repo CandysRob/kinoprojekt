@@ -64,6 +64,9 @@ export const postRegister = (data) => postJson('auth/register/', data)
 export const postLogin = (data) => postJson('auth/login/', data)
 export const postLogout = () => postJson('auth/logout/')
 
+// GET /api/bookings/ -> sisselogitud kasutaja enda broneeringud, uusimad ees
+export const fetchBookings = () => getJson('bookings/')
+
 // GET /api/screenings/5/ -> üks seanss (film, kino, saal, hind)
 export const fetchScreening = (id) => getJson(`screenings/${id}/`)
 

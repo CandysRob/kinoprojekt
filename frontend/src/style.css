@@ -90,10 +90,10 @@ a { color: var(--dark); }
 .account-data dt { color: var(--muted); }
 .account-data dd { margin: 0; overflow-wrap: anywhere; }
 
-/* Uudised ja arvustused */
-.news-item, .review { border-bottom: 1px solid var(--border); padding: 0.75rem 0; }
-.news-item h2 { margin-bottom: 0.25rem; }
-.review p { margin: 0.25rem 0; }
+/* Uudised, arvustused ja broneeringud */
+.news-item, .review, .booking { border-bottom: 1px solid var(--border); padding: 0.75rem 0; }
+.news-item h2, .booking h2 { margin-bottom: 0.25rem; }
+.review p, .booking p { margin: 0.25rem 0; }
 
 /* Nähtav fookus klaviatuuriga liikumisel (NFR-U4) */
 .button:focus-visible, .seat:focus-visible { outline: 3px solid #1a5fb4; outline-offset: 2px; }
