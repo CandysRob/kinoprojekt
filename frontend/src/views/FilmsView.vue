@@ -19,8 +19,9 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { fetchCinemas, fetchGenres, fetchMovies } from '../api.js'
 import AsyncState from '../components/AsyncState.vue'
+import ComingSoonRow from '../components/ComingSoonRow.vue'
 import FilmCard from '../components/FilmCard.vue'
-import { formatDate } from '../format.js'
+import { formatDate, isComingSoon } from '../format.js'
 import { searchFromRoute } from '../search.js'
 
 const route = useRoute()
@@ -28,6 +29,13 @@ const router = useRouter()
 
 // ref() teeb väärtuse reaktiivseks: kui seda muuta, uueneb ka leht
 const films = ref([])
+// Juba linastunud filmid ja eraldi all need, mis alles tulevad (varaseim ees)
+const nowShowing = computed(() => films.value.filter((film) => !isComingSoon(film.release_date)))
+const comingSoon = computed(() =>
+  films.value
+    .filter((film) => isComingSoon(film.release_date))
+    .sort((a, b) => a.release_date.localeCompare(b.release_date)),
+)
 const loading = ref(true)
 const error = ref('')
 // Valitud kuupäev kujul "2026-11-28", tühi = kõik filmid
@@ -44,6 +52,7 @@ const searchText = computed(() => searchFromRoute(route))
 const hasFilters = computed(() => Boolean(searchText.value || selectedGenre.value || selectedCinema.value || selectedDate.value))
 
 const emptyText = computed(() => {
+  if (comingSoon.value.length > 0) return 'Praegu kinos selliseid filme pole. Vaata rida „Varsti kinos”.'
   if (searchText.value || selectedGenre.value || selectedCinema.value) {
     return 'Selliseid filme ei leitud. Muuda otsingut või filtreid.'
   }
@@ -93,6 +102,8 @@ function showAll() {
 </script>
 
 <template>
+  <ComingSoonRow v-if="!error && comingSoon.length > 0" :films="comingSoon" />
+
   <h1>Filmid</h1>
 
   <div class="filters">
@@ -112,12 +123,12 @@ function showAll() {
   <AsyncState
     :loading="loading"
     :error="error"
-    :empty="films.length === 0"
+    :empty="nowShowing.length === 0"
     :empty-text="emptyText"
     @retry="load"
   >
     <div class="film-grid">
-      <FilmCard v-for="film in films" :key="film.id" :film="film" />
+      <FilmCard v-for="film in nowShowing" :key="film.id" :film="film" />
     </div>
   </AsyncState>
 </template>

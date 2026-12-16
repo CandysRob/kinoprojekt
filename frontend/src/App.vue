@@ -32,5 +32,5 @@ async function retry() {
       <RouterView />
     </AsyncState>
   </main>
-  <footer class="site-footer">Õppeprojekt: filmid ja kinod on väljamõeldud.</footer>
+  <footer class="site-footer">Õppeprojekt: kinod, seansid ja demoarvustused on väljamõeldud.</footer>
 </template>

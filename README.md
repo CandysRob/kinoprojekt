@@ -164,6 +164,12 @@ tule. Uute andmete jaoks tee [puhas algus](#puhtast-seisust-uuesti).
 
 Kõigi demokasutajate kasutajanimi algab `demo_` ja parool on `demo12345`.
 
+Filmid on päris: 16.12.2026 Apollo Kino ja Cinamon Kosmose kavast
+(`cinema/demo_movies.py`). Plakatid ja treilerid on lingid, mitte failid repos.
+Kinod, saalid, seansid, kasutajad ja arvustused on väljamõeldud. Kui andmebaasis
+on veel vanad väljamõeldud filmid, tee [puhas algus](#puhtast-seisust-uuesti),
+sest seeder olemasolevaid filme ei kustuta.
+
 Ainult filmid, kinod, saalid ja seansid ilma Fakerita:
 
 ```bash
