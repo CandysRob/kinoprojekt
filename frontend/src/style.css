@@ -56,7 +56,7 @@ a { color: var(--dark); }
 .poster { width: 100%; aspect-ratio: 2 / 3; border-radius: 4px; object-fit: cover; }
 .poster.placeholder {
   display: grid; place-items: center; padding: 0.5rem; text-align: center;
-  background: #e2e2e2; color: var(--muted); font-weight: 600;
+  background: #e8e8e8; color: var(--muted); font-weight: 600;
 }
 
 /* Filmi leht */
