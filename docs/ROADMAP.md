@@ -16,6 +16,8 @@ Seis: oktoober 2026.
 | API | filmid, žanrid, kinod, seansid, ainult lugemiseks (`/api/`) |
 | Lehed | filmide nimekiri, filmi leht koos seanssidega, seansside tabel |
 | Kasutaja konto | registreerumine, sisse- ja väljalogimine (`/api/auth/`), leht "Minu konto" |
+| Piletite broneerimine | kohakaardilt 1–10 kohta, topeltbroneeringu viga, leht "Minu broneeringud" (`/api/bookings/`) |
+| Maksed | testmakse: õnnestumine, ebaõnnestumine, uuesti proovimine |
 | Arendusandmed | `manage.py seed_dev_data` |
 | Testid | mudelite piirangud, API, arendusandmete käsk |
 | Docker | `docker compose`: db, backend, frontend |
@@ -25,8 +27,8 @@ Seis: oktoober 2026.
 | Funktsioon | Praegune seis | Jira |
 | --- | --- | --- |
 | Filmide otsing ja filtrid (žanr, kuupäev, kino) | pole | |
-| Piletite broneerimine | tabelid `broneeringud` ja `broneeritud_kohad` on olemas, API ja leht puuduvad | |
-| Maksed | tabel `maksed` on olemas | |
+| Päris makseteenus | kasutusel on testmakse (`cinema/payment_provider.py`) | |
+| Maksmata broneeringu aegumine ja tühistamine | pole, kohad jäävad kinni | |
 | Oma andmete muutmine | leht `/konto` ainult näitab andmeid | |
 | Arvustused | tabel `arvustused` on olemas | |
 | Uudised | tabel `uudised` on olemas | |
@@ -39,7 +41,6 @@ Seis: oktoober 2026.
 | Filtrid | `Movie`, `Genre`, `Screening` | `cinema/api_views.py` `get_queryset`, vastav Vue leht |
 | Uudised | `News` | uus serializer + ViewSet, uus leht ja link päises |
 | Istekohtade valik | `Seat`, `BookedSeat` | uus API, seansi leht |
-| Broneerimine | `Booking`, `BookedSeat` | vajab kasutaja kontot ja istekohtade valikut |
 | Arvustused | `Review` | vajab kasutaja kontot, filmi leht |
 
 ## Sõltuvused
@@ -59,7 +60,7 @@ Filtrid, uudised   (sõltumatud)
 3. **Istekohtade kaart** – seansi saali kohad ja juba broneeritud kohad.
 4. **Kasutaja konto** – registreerumine ja sisselogimine (tehtud).
 5. **Broneerimine** – kasutada `transaction.atomic`, et kaks inimest ei saaks
-   sama kohta (andmebaasi piirang `unique_booked_seat_per_screening` on olemas).
-6. **Arvustused**, siis **maksed**.
+   sama kohta (andmebaasi piirang `unique_booked_seat_per_screening` on olemas) (tehtud).
+6. **Arvustused**. **Maksed** (tehtud testmaksega).
 
 Tööjaotus on failis [TEAM_WORK_PLAN.md](TEAM_WORK_PLAN.md).

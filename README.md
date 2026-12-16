@@ -20,7 +20,9 @@ ja backendi valiku võrdlus.
 
 Lehed: **Filmid** (`/`), **filmi leht** (`/filmid/5`), **Seansid** (`/seansid`),
 **Uudised** (`/uudised`), **Registreeru** (`/registreeru`), **Logi sisse**
-(`/logi-sisse`) ja **Minu konto** (`/konto`, ainult sisselogitud kasutajale).
+(`/logi-sisse`), **seansi kohakaart** (`/seansid/5`) ning ainult sisselogitud
+kasutajale **Minu konto** (`/konto`), **Minu broneeringud**
+(`/minu-broneeringud`) ja **broneeringu leht** (`/minu-broneeringud/7`), kus saab maksta.
 
 ### Kuidas film andmebaasist ekraanile jõuab
 
@@ -172,7 +174,8 @@ uv run python manage.py seed_dev_data --days 14  # rohkem päevi
 ## API
 
 Avalik API on ainult lugemiseks. Kasutajate, broneeringute ja maksete andmeid
-see ei näita. Kirjutada saab ainult [kasutaja konto](#kasutaja-konto) kaudu.
+see ei näita. Kirjutada saab ainult [kasutaja konto](#kasutaja-konto) ning
+[broneerimise ja maksmise](#broneerimine-ja-maksmine) kaudu.
 
 | Otspunkt | Mida tagastab |
 | --- | --- |
@@ -212,6 +215,38 @@ suunatakse siis sisselogimise lehele ja pärast sisselogimist tagasi. See on
 ainult mugavus: andmeid peab kaitsma ka API vaade (`IsAuthenticated`).
 
 Testid: `cinema/test_auth.py`.
+
+### Broneerimine ja maksmine
+
+Ainult sisselogitud kasutajale (muidu `403`). Igaüks näeb ainult enda
+broneeringuid, võõras broneering annab `404`.
+
+| Otspunkt | Mida teeb |
+| --- | --- |
+| `GET /api/bookings/` | enda broneeringud, uusimad ees |
+| `GET /api/bookings/{id}/` | üks enda broneering |
+| `POST /api/bookings/` | `{"screening": 5, "seats": [12, 13]}` broneerib 1–10 kohta (`201`, olek `ootel`); alanud seanss annab `400`, juba võetud koht `409` |
+| `POST /api/bookings/{id}/payments/` | `{"method": "kaart"}` või `"pangalink"` maksab ootel broneeringu |
+
+**Topeltbroneering.** Broneering ja selle kohad salvestatakse ühes tehingus
+(`transaction.atomic`). Kas koht on vaba, otsustab andmebaasi piirang
+`unique_booked_seat_per_screening`, mitte eelnev päring. Seega kahest
+samaaegsest broneeringust õnnestub täpselt üks ja teisest ei salvestata midagi.
+
+**Makse.** Iga katse on eraldi rida tabelis `maksed`. Õnnestunud makse
+(`õnnestunud`) muudab broneeringu olekuks `makstud`. Ebaõnnestunud või
+katkestatud makse (`ebaõnnestunud`, `tühistatud`) järel jääb broneering ootele
+ja saab uuesti proovida. Ka siis on vastus `201`, sest makse salvestati; tulemus
+on väljal `payment.status`. Alanud seansi broneeringut maksta ei saa.
+
+Makseteenust pole veel valitud, seega on kasutusel **testmakse**
+(`cinema/payment_provider.py`): raha ei liigu ja tulemuse valib kasutaja ise
+(`test_result`). Avalikku serverisse seda nii panna ei tohi.
+
+Veel otsustamata: maksmata broneering ei aegu, seega jäävad selle kohad kinni,
+kuni broneering admin-paneelis kustutatakse (SRS pakub 15 minutit).
+
+Testid: `cinema/test_bookings.py` ja `cinema/test_payments.py`.
 
 ## Indeksid
 
