@@ -18,6 +18,8 @@ Seis: detsember 2026.
 | Filtrid | filmid žanri ja kuupäeva järgi, seansid kuupäeva järgi |
 | Kasutaja konto | registreerumine, sisse- ja väljalogimine, oma andmete muutmine (`/api/auth/`, `/konto`) |
 | Arvustused | sisselogitud kasutaja hindab filmi ühe korra, filmi lehel on keskmine hinne |
+| Piletite broneerimine | kohakaardilt 1–10 kohta, topeltbroneeringu viga, leht "Minu broneeringud" (`/api/bookings/`) |
+| Maksed | testmakse: õnnestumine, ebaõnnestumine, uuesti proovimine |
 | Arendusandmed | `manage.py seed_dev_data` |
 | Testid | mudelite piirangud, API, arendusandmete käsk |
 | Docker | `docker compose`: db, backend, frontend |
@@ -27,16 +29,16 @@ Seis: detsember 2026.
 | Funktsioon | Praegune seis | Jira |
 | --- | --- | --- |
 | Filmide otsing pealkirja ja kino järgi | pole | |
-| Piletite broneerimine | kohti saab kaardil valida, broneerimise API ja "Minu broneeringud" puuduvad | |
-| Maksed | tabel `maksed` on olemas | |
+| Päris makseteenus | kasutusel on testmakse (`cinema/payment_provider.py`) | |
+| Maksmata broneeringu aegumine ja tühistamine | pole, kohad jäävad kinni | |
 | Filmiplakatid | väli `plakati_url` on olemas, arendusandmetes plakateid pole (näidatakse halli kasti) | |
 
 ## Kust edasi minna
 
 | Funktsioon | Mudelid | Mida muuta |
 | --- | --- | --- |
-| Broneerimine | `Booking`, `BookedSeat` | uus API, nupp "Broneeri" lehel `SeatMapView.vue`, leht "Minu broneeringud" |
-| Maksmine | `Payment` | vajab broneerimist ja makseteenuse valikut |
+| Aegumine ja tühistamine | `Booking`, `BookedSeat` | `cinema/booking_views.py`, kohtade vabastamine |
+| Päris makseteenus | `Payment` | `cinema/payment_provider.py` ja `pay_booking` |
 
 ## Sõltuvused
 
@@ -46,8 +48,8 @@ Broneerimine ──> Maksmine
 
 ## Soovitatud järjekord
 
-1. **Broneerimine** – kasutada `transaction.atomic`, et kaks inimest ei saaks
-   sama kohta (andmebaasi piirang `unique_booked_seat_per_screening` on olemas).
-2. **Maksed**.
+1. **Maksmata broneeringu aegumine ja tühistamine** – muidu jäävad maksmata
+   kohad igaveseks kinni.
+2. **Päris makseteenus** testmakse asemele.
 
 Tööjaotus on failis [TEAM_WORK_PLAN.md](TEAM_WORK_PLAN.md).
