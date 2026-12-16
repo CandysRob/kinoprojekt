@@ -104,8 +104,7 @@ function showAll() {
       <option value="">Kõik kinod</option>
       <option v-for="cinema in cinemas" :key="cinema.id" :value="cinema.id">{{ cinema.name }}</option>
     </select>
-    <label for="screening-date">Seansi kuupäev</label>
-    <input id="screening-date" v-model="selectedDate" type="date" />
+    <input id="screening-date" aria-label="Seansi kuupäev" title="Seansi kuupäev" v-model="selectedDate" type="date" />
     <button v-if="hasFilters" type="button" class="button" @click="showAll">Näita kõiki filme</button>
   </div>
   <p v-if="selectedDate" class="muted">Filmid, mille seanss on {{ formatDate(selectedDate) }}</p>
