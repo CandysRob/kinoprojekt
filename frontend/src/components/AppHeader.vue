@@ -1,4 +1,30 @@
-<!-- Lehe päis ja menüü. RouterLink vahetab lehte ilma kogu lehte uuesti laadimata. -->
+<!--
+  Lehe päis ja menüü. RouterLink vahetab lehte ilma kogu lehte uuesti laadimata.
+  Külastaja näeb sisselogimise linke, sisselogitud kasutaja oma nime ja väljalogimise nuppu.
+-->
+<script setup>
+import { onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+
+import { currentUser, loadUser, logout } from '../auth.js'
+
+const route = useRoute()
+const router = useRouter()
+
+onMounted(loadUser)
+
+async function logoutAndLeave() {
+  try {
+    await logout()
+  } catch {
+    // Näiteks logiti välja teises aknas: küsime backendilt tegeliku seisu
+    await loadUser()
+  }
+  // Kaitstud lehele väljalogitud kasutaja jääda ei saa
+  if (!currentUser.value && route.meta.requiresAuth) router.push({ name: 'login' })
+}
+</script>
+
 <template>
   <header class="site-header">
     <RouterLink to="/" class="brand">Kinoprojekt</RouterLink>
@@ -6,6 +32,14 @@
       <RouterLink to="/">Filmid</RouterLink>
       <RouterLink to="/seansid">Seansid</RouterLink>
       <RouterLink to="/uudised">Uudised</RouterLink>
+      <template v-if="currentUser">
+        <RouterLink to="/konto">{{ currentUser.first_name || currentUser.username }}</RouterLink>
+        <button type="button" class="button" @click="logoutAndLeave">Logi välja</button>
+      </template>
+      <template v-else>
+        <RouterLink to="/logi-sisse">Logi sisse</RouterLink>
+        <RouterLink to="/registreeru">Registreeru</RouterLink>
+      </template>
     </nav>
   </header>
 </template>
