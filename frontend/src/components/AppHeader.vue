@@ -31,6 +31,7 @@ async function logoutAndLeave() {
     <nav class="site-nav" aria-label="Peamenüü">
       <RouterLink to="/">Filmid</RouterLink>
       <RouterLink to="/seansid">Seansid</RouterLink>
+      <RouterLink to="/kinod">Kinod</RouterLink>
       <RouterLink to="/uudised">Uudised</RouterLink>
       <template v-if="currentUser">
         <RouterLink to="/konto">{{ currentUser.first_name || currentUser.username }}</RouterLink>

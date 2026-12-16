@@ -8,6 +8,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 
 import { currentUser, loadUser } from './auth.js'
 import AccountView from './views/AccountView.vue'
+import CinemasView from './views/CinemasView.vue'
 import FilmDetailView from './views/FilmDetailView.vue'
 import FilmsView from './views/FilmsView.vue'
 import LoginView from './views/LoginView.vue'
@@ -24,6 +25,7 @@ const routes = [
   { path: '/seansid', name: 'screenings', component: ScreeningsView },
   // Seansi istekohtade kaart
   { path: '/seansid/:id', name: 'screening', component: SeatMapView, props: true },
+  { path: '/kinod', name: 'cinemas', component: CinemasView },
   { path: '/uudised', name: 'news', component: NewsView },
   { path: '/registreeru', name: 'register', component: RegisterView },
   { path: '/logi-sisse', name: 'login', component: LoginView },

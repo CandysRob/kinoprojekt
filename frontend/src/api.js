@@ -61,6 +61,9 @@ export function fetchScreenings(movieId, date) {
   return getJson(`screenings/?${params}`)
 }
 
+// GET /api/cinemas/ -> kõik kinod koos saalidega
+export const fetchCinemas = () => getJson('cinemas/')
+
 // GET /api/news/ -> 20 uusimat avaldatud uudist
 export const fetchNews = () => getJson('news/')
 
