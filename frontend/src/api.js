@@ -28,19 +28,30 @@ const readCookie = (name) =>
     .find((cookie) => cookie.startsWith(`${name}=`))
     ?.slice(name.length + 1)
 
-async function postJson(path, data = {}) {
-  // Django võtab POST-päringu vastu ainult koos CSRF-märgiga. Märk on küpsises,
+async function sendJson(method, path, data = {}) {
+  // Django võtab muutva päringu vastu ainult koos CSRF-märgiga. Märk on küpsises,
   // mille annab GET /api/auth/me/ (cinema/auth_views.py).
   if (!readCookie('csrftoken')) await fetchCurrentUser()
   return request(path, {
-    method: 'POST',
+    method,
     headers: { 'Content-Type': 'application/json', 'X-CSRFToken': readCookie('csrftoken') },
     body: JSON.stringify(data),
   })
 }
 
-// GET /api/movies/ -> kõik filmid, date korral (nt "2026-11-28") ainult filmid, millel on sel päeval seanss
-export const fetchMovies = (date) => getJson(date ? `movies/?date=${date}` : 'movies/')
+const postJson = (path, data) => sendJson('POST', path, data)
+
+// GET /api/movies/ -> kõik filmid
+// date korral (nt "2026-11-28") ainult filmid, millel on sel päeval seanss, genreId korral ainult selle žanri filmid
+export function fetchMovies(date, genreId) {
+  const params = new URLSearchParams()
+  if (date) params.set('date', date)
+  if (genreId) params.set('genre', genreId)
+  return getJson(`movies/?${params}`)
+}
+
+// GET /api/genres/ -> kõik žanrid
+export const fetchGenres = () => getJson('genres/')
 
 // GET /api/movies/5/ -> üks film
 export const fetchMovie = (id) => getJson(`movies/${id}/`)
@@ -54,17 +65,21 @@ export function fetchScreenings(movieId, date) {
   return getJson(`screenings/?${params}`)
 }
 
+// GET /api/cinemas/ -> kõik kinod koos saalidega
+export const fetchCinemas = () => getJson('cinemas/')
+
 // GET /api/news/ -> 20 uusimat avaldatud uudist
 export const fetchNews = () => getJson('news/')
 
 // GET /api/reviews/?movie=5 -> ühe filmi arvustused, uusimad ees
 export const fetchReviews = (movieId) => getJson(`reviews/?movie=${movieId}`)
 
-// Kasutaja konto. Kõik neli vastavad kujul { user: {...} } või { user: null }.
+// Kasutaja konto. Kõik vastavad kujul { user: {...} } või { user: null }.
 export const fetchCurrentUser = () => getJson('auth/me/')
 export const postRegister = (data) => postJson('auth/register/', data)
 export const postLogin = (data) => postJson('auth/login/', data)
 export const postLogout = () => postJson('auth/logout/')
+export const patchCurrentUser = (data) => sendJson('PATCH', 'auth/me/', data)
 
 // GET /api/bookings/ -> sisselogitud kasutaja enda broneeringud, uusimad ees
 export const fetchBookings = () => getJson('bookings/')
@@ -85,3 +100,6 @@ export const fetchScreening = (id) => getJson(`screenings/${id}/`)
 
 // GET /api/screenings/5/seats/ -> { max_seats, rows: [{ row: "A", seats: [{ id, number, taken }] }] }
 export const fetchSeatMap = (id) => getJson(`screenings/${id}/seats/`)
+
+// POST /api/reviews/ -> lisab sisselogitud kasutaja arvustuse
+export const postReview = (data) => postJson('reviews/', data)

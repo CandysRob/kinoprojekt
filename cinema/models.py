@@ -14,6 +14,11 @@ from django.db import models
 from django.db.models.functions import Now
 
 
+# Eesti tähestiku järjekord (… s š z ž t u v w õ ä ö ü). PostgreSQL-i vaikimisi en_US
+# sorteeriks õ, ä, ö ja ü nagu o, a ja u, nt "Põhjatäht" enne filmi "Pulm ja pool".
+ESTONIAN = "et-x-icu"
+
+
 class UserManager(BaseUserManager):
     use_in_migrations = True
 
@@ -65,7 +70,7 @@ class User(AbstractBaseUser, PermissionsMixin):
 
 
 class Cinema(models.Model):
-    name = models.CharField(max_length=255, db_column="kino_nimi")
+    name = models.CharField(max_length=255, db_column="kino_nimi", db_collation=ESTONIAN)
     street_address = models.CharField(max_length=255, db_column="tänava_aadress")
     city = models.CharField(max_length=255, db_column="linn")
     postal_code = models.CharField(max_length=32, db_column="postiindeks")  # tekst, sest võib alata nulliga
@@ -112,10 +117,11 @@ class Seat(models.Model):
 
 class Genre(models.Model):
     id = models.AutoField(primary_key=True)
-    name = models.CharField(max_length=50, db_column="nimi")
+    name = models.CharField(max_length=50, db_column="nimi", db_collation=ESTONIAN)
 
     class Meta:
         db_table = "žanrid"
+        ordering = ["name"]  # ka filmi žanrid (movie.genres) tulevad alati tähestiku järjekorras
         indexes = [
             models.Index(fields=["name"], name="genre_name_idx"),  # /api/genres/ sorteerib nime järgi
         ]
@@ -126,7 +132,7 @@ class Genre(models.Model):
 
 class Movie(models.Model):
     id = models.AutoField(primary_key=True)
-    title = models.CharField(max_length=255, default="", db_default="", db_column="pealkiri")
+    title = models.CharField(max_length=255, default="", db_default="", db_column="pealkiri", db_collation=ESTONIAN)
     description = models.TextField(null=True, blank=True, db_column="kirjeldus")
     duration_minutes = models.PositiveSmallIntegerField(default=0, db_default=0, db_column="filmi_pikkus")
     release_date = models.DateField(null=True, blank=True, db_column="väljalaskekuupäev")

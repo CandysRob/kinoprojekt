@@ -7,9 +7,11 @@ need JSON-ina. ReadOnlyModelViewSet annab kaks aadressi:
 
 Filmide ja seansside nimekirja saab filtreerida kuupäeva järgi:
 /api/movies/?date=2026-11-28 ja /api/screenings/?date=2026-11-28
+Filme saab filtreerida ka žanri järgi: /api/movies/?genre=3
 
 Uudised: /api/news/ (avaldatud, uusimad ees), /api/news/?cinema=2
-Arvustused: /api/reviews/?movie=5 (ühe filmi arvustused, uusimad ees)
+Arvustused: /api/reviews/?movie=5 (ühe filmi arvustused, uusimad ees),
+POST /api/reviews/ lisab arvustuse (ainult sisselogitud kasutaja)
 Istekohtade kaart: /api/screenings/5/seats/ (saali kohad ridade kaupa, broneeritud märgitud)
 
 Nimekirjad (list) on vahemälus, vaata README "Vahemälu plaan" ja cinema/signals.py.
@@ -19,9 +21,9 @@ from datetime import date, datetime, time, timedelta
 from itertools import groupby
 
 from django.core.cache import cache
-from django.db.models import Q
+from django.db.models import Avg, Q
 from django.utils import timezone
-from rest_framework import mixins, viewsets
+from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
@@ -33,6 +35,7 @@ from .serializers import (
     MovieDetailSerializer,
     MovieListSerializer,
     NewsSerializer,
+    ReviewCreateSerializer,
     ReviewSerializer,
     ScreeningSerializer,
 )
@@ -58,11 +61,12 @@ class CachedListMixin:
         return Response(data)
 
 
-def get_id_filter(request, name):
+def get_id_filter(request, name, message="Peab olema id (täisarv)."):
     """`?movie=5` -> "5". Puudumisel None, mitte-täisarvu korral 400."""
     value = request.query_params.get(name)
-    if value and not value.isdigit():
-        raise ValidationError({name: "Peab olema id (täisarv)."})
+    # isascii(): ka "²" on Pythoni jaoks number (isdigit), aga int("²") annab vea
+    if value and not (value.isascii() and value.isdigit()):
+        raise ValidationError({name: message})
     return value
 
 
@@ -94,19 +98,31 @@ def day_range(selected_date):
 
 
 class MovieViewSet(CachedListMixin, viewsets.ReadOnlyModelViewSet):
-    """Filmid pealkirja järgi. `?date=2026-11-28` näitab ainult filme, millel on sel päeval seanss."""
+    """
+    Filmid pealkirja järgi. `?date=2026-11-28` näitab ainult filme, millel on sel päeval seanss,
+    `?genre=3` ainult selle žanri filme. Filtreid saab kasutada koos.
+    """
 
     cache_seconds = 10 * MINUTE
 
     def get_cache_key(self):
-        # Igal kuupäeval on oma kirje, ilma filtrita nimekirjal oma
-        return f"api:movie:list:{get_date_filter(self.request) or 'all'}"
+        # Igal kuupäeva ja žanri kombinatsioonil on oma kirje, ilma filtrita nimekirjal oma
+        selected_date = get_date_filter(self.request) or "all"
+        genre = get_id_filter(self.request, "genre") or "all"
+        return f"api:movie:list:{selected_date}:{genre}"
 
     def get_queryset(self):
         # prefetch_related laeb kõigi filmide žanrid ühe lisapäringuga, mitte iga filmi jaoks eraldi
         queryset = Movie.objects.prefetch_related("genres").order_by("title")
+        if self.action != "list":
+            # Filmi lehel on ka keskmine hinne (ilma hindeta arvustusi AVG ei arvesta)
+            return queryset.annotate(average_rating=Avg("reviews__rating"))
+
+        genre = get_id_filter(self.request, "genre")
+        if genre:
+            queryset = queryset.filter(genres=genre)
         selected_date = get_date_filter(self.request)
-        if self.action == "list" and selected_date:
+        if selected_date:
             # Seanss algab sel päeval Eesti aja järgi (vt day_range).
             # distinct(): film tuleb nimekirja ühe korra, ka siis, kui tal on sel päeval mitu seanssi.
             start, end = day_range(selected_date)
@@ -141,10 +157,7 @@ class ScreeningViewSet(CachedListMixin, viewsets.ReadOnlyModelViewSet):
     cache_seconds = MINUTE
 
     def get_movie_filter(self):
-        movie = self.request.query_params.get("movie")
-        if movie and not movie.isdigit():
-            raise ValidationError({"movie": "Peab olema filmi id (täisarv)."})
-        return movie
+        return get_id_filter(self.request, "movie", "Peab olema filmi id (täisarv).")
 
     def get_cache_key(self):
         # Igal filmi ja kuupäeva kombinatsioonil on oma kirje, ilma filtrita nimekirjal oma
@@ -223,7 +236,12 @@ class NewsViewSet(CachedListMixin, viewsets.ReadOnlyModelViewSet):
 
 
 class ReviewViewSet(CachedListMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
-    """Ühe filmi arvustused, uusimad ees: /api/reviews/?movie=5 (movie on kohustuslik)."""
+    """
+    Ühe filmi arvustused, uusimad ees: /api/reviews/?movie=5 (movie on kohustuslik).
+
+    POST /api/reviews/ {"movie": 5, "rating": 4, "comment": "..."} lisab sisselogitud kasutaja
+    arvustuse. Külastaja saab vastuse 403 (settings.py: IsAuthenticatedOrReadOnly).
+    """
 
     serializer_class = ReviewSerializer
     cache_seconds = 10 * MINUTE
@@ -242,6 +260,13 @@ class ReviewViewSet(CachedListMixin, mixins.ListModelMixin, viewsets.GenericView
     def get_queryset(self):
         # WHERE filmi_id = 5 ORDER BY loodud DESC kasutab indeksit review_movie_created_idx
         return Review.objects.select_related("user").filter(movie_id=self.get_movie()).order_by("-created_at")[: self.latest_count]
+
+    def create(self, request):
+        serializer = ReviewCreateSerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        review = serializer.save(user=request.user)  # signals.py kustutab selle filmi arvustused vahemälust
+        review.refresh_from_db()  # loomise aja paneb andmebaas
+        return Response(ReviewSerializer(review).data, status=status.HTTP_201_CREATED)
 
 
 def review_cache_key(movie_id):

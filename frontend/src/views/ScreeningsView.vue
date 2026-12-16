@@ -1,5 +1,6 @@
 <!--
-  Seansside leht (/seansid): kõik tulevased seansid ühes tabelis algusaja järgi.
+  Seansside leht (/seansid): tulevased seansid ühes tabelis algusaja järgi.
+  Alguses on valitud tänane päev, "Näita kõiki seansse" eemaldab kuupäeva filtri.
 
   Kuupäeva filter: kui kasutaja valib kuupäeva, käivitab watch() uuesti load()
   ja päring on GET /api/screenings/?date=2026-11-28. Filtreerib backend, mitte Vue.
@@ -9,13 +10,13 @@ import { onMounted, ref, watch } from 'vue'
 
 import { fetchScreenings } from '../api.js'
 import AsyncState from '../components/AsyncState.vue'
-import { formatDate, formatPrice, formatTime } from '../format.js'
+import { formatDate, formatLanguage, formatPrice, formatTime, today } from '../format.js'
 
 const screenings = ref([])
 const loading = ref(true)
 const error = ref('')
 // Valitud kuupäev kujul "2026-11-28", tühi = kõik tulevased seansid
-const selectedDate = ref('')
+const selectedDate = ref(today())
 
 async function load() {
   loading.value = true
@@ -37,7 +38,7 @@ watch(selectedDate, load)
 <template>
   <h1>Seansid</h1>
 
-  <div class="date-filter">
+  <div class="filters">
     <label for="screening-date">Kuupäev</label>
     <input id="screening-date" v-model="selectedDate" type="date" />
     <button v-if="selectedDate" type="button" class="button" @click="selectedDate = ''">Näita kõiki seansse</button>
@@ -70,6 +71,7 @@ watch(selectedDate, load)
           </td>
           <td>
             <RouterLink :to="{ name: 'film', params: { id: screening.movie.id } }">{{ screening.movie.title }}</RouterLink>
+            <div class="muted small">{{ formatLanguage(screening) }}</div>
           </td>
           <td>{{ screening.cinema.name }}</td>
           <td class="hide-mobile">{{ screening.hall.name }}</td>

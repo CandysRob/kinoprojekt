@@ -19,7 +19,7 @@ ja backendi valiku võrdlus.
 | Tervisekontroll | <http://localhost:8000/health/> |
 
 Lehed: **Filmid** (`/`), **filmi leht** (`/filmid/5`), **Seansid** (`/seansid`),
-**Uudised** (`/uudised`), **Registreeru** (`/registreeru`), **Logi sisse**
+**Kinod** (`/kinod`), **Uudised** (`/uudised`), **Registreeru** (`/registreeru`), **Logi sisse**
 (`/logi-sisse`), **seansi kohakaart** (`/seansid/5`) ning ainult sisselogitud
 kasutajale **Minu konto** (`/konto`), **Minu broneeringud**
 (`/minu-broneeringud`) ja **broneeringu leht** (`/minu-broneeringud/7`), kus saab maksta.
@@ -174,19 +174,20 @@ uv run python manage.py seed_dev_data --days 14  # rohkem päevi
 ## API
 
 Avalik API on ainult lugemiseks. Kasutajate, broneeringute ja maksete andmeid
-see ei näita. Kirjutada saab ainult [kasutaja konto](#kasutaja-konto) ning
-[broneerimise ja maksmise](#broneerimine-ja-maksmine) kaudu.
+see ei näita. Kirjutada saab ainult sisselogitult: oma [konto](#kasutaja-konto),
+[broneerimine ja maksmine](#broneerimine-ja-maksmine) ning arvustused.
 
 | Otspunkt | Mida tagastab |
 | --- | --- |
-| `GET /api/movies/` | kõik filmid koos žanritega |
-| `GET /api/movies/{id}/` | üks film koos kirjeldusega |
+| `GET /api/movies/` | kõik filmid koos žanritega; `?genre={id}` ja `?date=AAAA-KK-PP` filtreerivad, ka koos |
+| `GET /api/movies/{id}/` | üks film koos kirjelduse, treileri ja keskmise hindega (`average_rating`) |
 | `GET /api/genres/` | kõik žanrid |
 | `GET /api/cinemas/` | kõik kinod koos saalidega |
 | `GET /api/screenings/` | tulevased seansid koos filmi, saali ja kinoga; `?movie={id}` näitab ühe filmi seansse |
 | `GET /api/news/` | 20 uusimat avaldatud uudist; `?cinema={id}` näitab selle kino ja kõigi kinode uudiseid |
 | `GET /api/news/{id}/` | üks avaldatud uudis (mustand annab `404`) |
 | `GET /api/reviews/?movie={id}` | ühe filmi 50 uusimat arvustust; kirjutajast ainult eesnimi ja perekonnanime esitäht |
+| `POST /api/reviews/` | lisab sisselogitud kasutaja arvustuse (`movie`, `rating` 1–5, `comment` valikuline); igale filmile üks |
 
 Nimekirjad on tavalised JSON-massiivid. Puuduva kirje korral tuleb vastus
 `404`, vigase `movie` väärtuse korral `400`.
@@ -196,14 +197,15 @@ Nimekirjad on tavalised JSON-massiivid. Puuduva kirje korral tuleb vastus
 | Otspunkt | Mida teeb |
 | --- | --- |
 | `GET /api/auth/me/` | sisselogitud kasutaja enda andmed või `{"user": null}` |
+| `PATCH /api/auth/me/` | muudab enda nime, e-posti, telefoni või sünnikuupäeva |
 | `POST /api/auth/register/` | loob konto ja logib sisse (`201`); vigased väljad annavad `400` koos iga välja teatega |
 | `POST /api/auth/login/` | logib sisse; vale kasutajanimi, vale parool ja mitteaktiivne konto annavad sama teate |
 | `POST /api/auth/logout/` | logib välja |
 
 Kasutame Django seanssi (küpsis `sessionid`), mitte tokeneid: brauser saadab
-küpsise ise kaasa ja JavaScript seda lugeda ei saa. Iga `POST` vajab CSRF-märki
+küpsise ise kaasa ja JavaScript seda lugeda ei saa. Iga muutev päring vajab CSRF-märki
 päises `X-CSRFToken`, muidu on vastus `403`. Märgi annab `GET /api/auth/me/`
-ja selle lisab `frontend/src/api.js` (`postJson`).
+ja selle lisab `frontend/src/api.js` (`sendJson`).
 
 Parooli reeglid on failis `config/settings.py` (`AUTH_PASSWORD_VALIDATORS`):
 vähemalt 8 märki, mitte ainult numbrid, mitte levinud ega kasutajanime, nime
@@ -369,6 +371,10 @@ Erinevused `project.sql`-iga:
   andmebaas. Django kaudu kustutades on tulemus sama, aga otse SQL-iga
   (nt DataGripis) ei saa rida kustutada, kui sellele viitavad teised read.
 - Arvustuse hinde piirang on nimega `review_rating_between_1_and_5`.
+
+Filmi pealkiri, žanri nimi ja kino nimi kasutavad sorteerimisreeglit
+`et-x-icu` (eesti tähestik). Ilma selleta sorteeriks PostgreSQL õ, ä, ö ja ü
+nagu tavalisi täishäälikuid.
 
 #### Kui migratsioon `0004_screening_no_overlap` annab vea
 

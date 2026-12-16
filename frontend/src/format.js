@@ -2,8 +2,9 @@
 
 const timeZone = 'Europe/Tallinn'
 
-// "2026-10-28T18:15:00+02:00" -> "28.10.2026"
-export const formatDate = (value) => new Date(value).toLocaleDateString('et-EE', { timeZone })
+// "2026-12-05T18:15:00+02:00" -> "05.12.2026". Ilma 2-digit valikuta tuleks "5.12.2026".
+export const formatDate = (value) =>
+  new Date(value).toLocaleDateString('et-EE', { timeZone, day: '2-digit', month: '2-digit', year: 'numeric' })
 
 // "2026-10-28T18:15:00+02:00" -> "18:15"
 export const formatTime = (value) =>
@@ -22,7 +23,14 @@ export const canPay = (booking) => booking.status === 'ootel' && new Date(bookin
 export const year = (date) => (date ? date.slice(0, 4) : '')
 
 // Tänane kuupäev Eesti aja järgi, nt "2026-10-28" (sv-SE annab just sellise kuju)
-const today = () => new Date().toLocaleDateString('sv-SE', { timeZone })
+export const today = () => new Date().toLocaleDateString('sv-SE', { timeZone })
 
 // "Peagi kinos": väljalaskekuupäev on pärast tänast. Täna või varem välja tulnud film ei ole.
 export const isComingSoon = (date) => Boolean(date) && date > today()
+
+// Seansi keel ja subtiitrid: "inglise · subtiitrid: eesti, vene". Mõlemad väljad võivad puududa.
+export const formatLanguage = (screening) =>
+  [screening.language, screening.subtitles && `subtiitrid: ${screening.subtitles}`].filter(Boolean).join(' · ')
+
+// Keskmine hinne ühe komakohaga: 4 -> "4,0"
+export const formatRating = (value) => value.toFixed(1).replace('.', ',')

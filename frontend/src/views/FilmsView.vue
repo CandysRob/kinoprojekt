@@ -8,13 +8,13 @@
        -> ORM päring PostgreSQL-i tabelisse "filmid" -> JSON.
     4. films.value = [...] ja Vue joonistab kaardid uuesti.
 
-  Kuupäeva filter: kui kasutaja valib kuupäeva, käivitab watch() uuesti load()
-  ja päring on GET /api/movies/?date=2026-11-28. Filtreerib backend, mitte Vue.
+  Filtrid: kui kasutaja valib kuupäeva või žanri, käivitab watch() uuesti load()
+  ja päring on GET /api/movies/?date=2026-11-28&genre=3. Filtreerib backend, mitte Vue.
 -->
 <script setup>
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 
-import { fetchMovies } from '../api.js'
+import { fetchGenres, fetchMovies } from '../api.js'
 import AsyncState from '../components/AsyncState.vue'
 import FilmCard from '../components/FilmCard.vue'
 import { formatDate } from '../format.js'
@@ -25,12 +25,23 @@ const loading = ref(true)
 const error = ref('')
 // Valitud kuupäev kujul "2026-11-28", tühi = kõik filmid
 const selectedDate = ref('')
+const genres = ref([])
+// Valitud žanri id, tühi = kõik žanrid
+const selectedGenre = ref('')
+
+const emptyText = computed(() => {
+  if (selectedGenre.value) return 'Selliseid filme ei leitud. Vali teine žanr või kuupäev.'
+  if (selectedDate.value) return `${formatDate(selectedDate.value)} seansse pole. Vali teine kuupäev.`
+  return 'Filme veel pole. Käivita arendusandmete käsk seed_dev_data.'
+})
 
 async function load() {
   loading.value = true
   error.value = ''
   try {
-    films.value = await fetchMovies(selectedDate.value)
+    // Žanrid laeme ainult esimesel korral
+    if (genres.value.length === 0) genres.value = await fetchGenres()
+    films.value = await fetchMovies(selectedDate.value, selectedGenre.value)
   } catch (err) {
     error.value = err.message
   } finally {
@@ -39,17 +50,27 @@ async function load() {
 }
 
 onMounted(load)
-// Kuupäeva muutmisel (ka tühjendamisel) laeme filmid uuesti
-watch(selectedDate, load)
+// Filtri muutmisel (ka tühjendamisel) laeme filmid uuesti
+watch([selectedDate, selectedGenre], load)
+
+function showAll() {
+  selectedDate.value = ''
+  selectedGenre.value = ''
+}
 </script>
 
 <template>
   <h1>Filmid</h1>
 
-  <div class="date-filter">
+  <div class="filters">
+    <label for="genre">Žanr</label>
+    <select id="genre" v-model="selectedGenre">
+      <option value="">Kõik žanrid</option>
+      <option v-for="genre in genres" :key="genre.id" :value="genre.id">{{ genre.name }}</option>
+    </select>
     <label for="screening-date">Seansi kuupäev</label>
     <input id="screening-date" v-model="selectedDate" type="date" />
-    <button v-if="selectedDate" type="button" class="button" @click="selectedDate = ''">Näita kõiki filme</button>
+    <button v-if="selectedDate || selectedGenre" type="button" class="button" @click="showAll">Näita kõiki filme</button>
   </div>
   <p v-if="selectedDate" class="muted">Filmid, mille seanss on {{ formatDate(selectedDate) }}</p>
 
@@ -57,11 +78,7 @@ watch(selectedDate, load)
     :loading="loading"
     :error="error"
     :empty="films.length === 0"
-    :empty-text="
-      selectedDate
-        ? `${formatDate(selectedDate)} seansse pole. Vali teine kuupäev.`
-        : 'Filme veel pole. Käivita arendusandmete käsk seed_dev_data.'
-    "
+    :empty-text="emptyText"
     @retry="load"
   >
     <div class="film-grid">

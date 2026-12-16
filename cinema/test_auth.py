@@ -5,7 +5,7 @@ from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import User
+from .models import Movie, Review, User
 
 PASSWORD = "salajane-parool-123"
 
@@ -158,3 +158,67 @@ class CsrfTests(AuthTestData):
             headers={"X-CSRFToken": self.client.cookies["csrftoken"].value},
         )
         self.assertEqual(response.status_code, 200)
+
+
+class ProfileTests(AuthTestData):
+    """Oma andmete muutmine (SRS FR-5.7)."""
+
+    def setUp(self):
+        self.client.force_login(self.user)
+
+    def change(self, **data):
+        return self.client.patch(reverse("auth-me"), data, content_type="application/json")
+
+    def test_user_can_change_own_data(self):
+        data = {
+            "first_name": "Maria",
+            "last_name": "Mets",
+            "email": "maria@example.com",
+            "phone_number": "+372 5111 1111",
+            "date_of_birth": "2001-02-03",
+        }
+        response = self.change(**data)
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual({name: self.current_user()[name] for name in data}, data)
+
+    def test_birth_date_can_be_removed(self):
+        self.change(date_of_birth="2001-02-03")
+        self.change(date_of_birth=None)
+        self.assertIsNone(self.current_user()["date_of_birth"])
+
+    def test_invalid_values_are_rejected_and_nothing_changes(self):
+        before = self.current_user()
+        tomorrow = (timezone.localdate() + timedelta(days=1)).isoformat()
+        for field, value in (
+            ("first_name", ""), ("last_name", ""), ("phone_number", ""), ("phone_number", "5" * 31),
+            ("email", "vale"), ("date_of_birth", tomorrow),
+        ):
+            with self.subTest(field=field, value=value):
+                response = self.change(**{"first_name": "Uus", field: value})
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(list(response.json()), [field])
+        self.assertEqual(self.current_user(), before)
+
+    def test_username_password_and_rights_cannot_be_changed_here(self):
+        self.change(username="keegi", password="uus-parool-999", is_staff=True, is_superuser=True)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.username, "mari")
+        self.assertTrue(self.user.check_password(PASSWORD))
+        self.assertFalse(self.user.is_staff or self.user.is_superuser)
+
+    def test_visitor_gets_403(self):
+        self.client.logout()
+        self.assertEqual(self.change(first_name="Uus").status_code, 403)
+
+    def test_change_needs_csrf_token(self):
+        self.client = Client(enforce_csrf_checks=True)
+        self.client.force_login(self.user)
+        self.assertEqual(self.change(first_name="Uus").status_code, 403)
+
+    def test_new_name_shows_in_reviews(self):
+        movie = Movie.objects.create(title="Film", duration_minutes=90)
+        Review.objects.create(user=self.user, movie=movie, rating=5)
+        url = reverse("review-list")
+        self.assertEqual(self.client.get(url, {"movie": movie.id}).json()[0]["author"], "Mari M.")
+        self.change(first_name="Maria")
+        self.assertEqual(self.client.get(url, {"movie": movie.id}).json()[0]["author"], "Maria M.")

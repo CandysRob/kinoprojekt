@@ -78,8 +78,11 @@ class MovieListSerializer(serializers.ModelSerializer):
 
 
 class MovieDetailSerializer(MovieListSerializer):
+    # Arvutab MovieViewSet.get_queryset. null, kui filmil pole ühtegi hinnet.
+    average_rating = serializers.FloatField(read_only=True)
+
     class Meta(MovieListSerializer.Meta):
-        fields = MovieListSerializer.Meta.fields + ["description", "trailer_url"]
+        fields = MovieListSerializer.Meta.fields + ["description", "trailer_url", "average_rating"]
 
 
 class ScreeningMovieSerializer(serializers.ModelSerializer):
@@ -132,6 +135,32 @@ class ReviewSerializer(serializers.ModelSerializer):
         return f"{review.user.first_name}{initial}"
 
 
+class ReviewCreateSerializer(serializers.ModelSerializer):
+    """Uus arvustus. Kirjutaja on alati sisselogitud kasutaja, seda päringust ei loeta."""
+
+    rating = serializers.IntegerField(
+        min_value=1,
+        max_value=5,
+        # Iga vigase hinde korral sama teade (SRS FR-8.2)
+        error_messages=dict.fromkeys(
+            ["required", "null", "invalid", "min_value", "max_value", "max_string_length"],
+            "Hinnang peab olema vahemikus 1–5.",
+        ),
+    )
+
+    class Meta:
+        model = Review
+        fields = ["movie", "rating", "comment"]
+
+    def validate_comment(self, value):
+        return value or None  # tühi kommentaar on andmebaasis null
+
+    def validate(self, data):
+        if Review.objects.filter(user=self.context["request"].user, movie=data["movie"]).exists():
+            raise serializers.ValidationError("Oled seda filmi juba arvustanud.")
+        return data
+
+
 class CurrentUserSerializer(serializers.ModelSerializer):
     """Sisselogitud kasutaja enda andmed. Parooli ega õigusi ei väljastata."""
 
@@ -140,7 +169,20 @@ class CurrentUserSerializer(serializers.ModelSerializer):
         fields = ["id", "username", "first_name", "last_name", "email", "phone_number", "date_of_birth"]
 
 
-class RegisterSerializer(serializers.ModelSerializer):
+class ProfileSerializer(serializers.ModelSerializer):
+    """Andmed, mida kasutaja saab ise muuta. Kasutajanime muuta ei saa."""
+
+    class Meta:
+        model = User
+        fields = ["first_name", "last_name", "email", "phone_number", "date_of_birth"]
+
+    def validate_date_of_birth(self, value):
+        if value and value > timezone.localdate():
+            raise serializers.ValidationError("Sünnikuupäev ei saa olla tulevikus.")
+        return value
+
+
+class RegisterSerializer(ProfileSerializer):
     # trim_whitespace=False: tühik parooli alguses või lõpus on parooli osa
     password = serializers.CharField(write_only=True, trim_whitespace=False)
     password_repeat = serializers.CharField(write_only=True, trim_whitespace=False)
@@ -161,11 +203,6 @@ class RegisterSerializer(serializers.ModelSerializer):
         extra_kwargs = {
             "username": {"validators": [UniqueValidator(User.objects.all(), message=USERNAME_TAKEN)]},
         }
-
-    def validate_date_of_birth(self, value):
-        if value and value > timezone.localdate():
-            raise serializers.ValidationError("Sünnikuupäev ei saa olla tulevikus.")
-        return value
 
     def validate(self, data):
         password_repeat = data.pop("password_repeat")

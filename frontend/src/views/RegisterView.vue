@@ -77,6 +77,11 @@ async function submit() {
       autocomplete="new-password"
       :errors="errors.password_repeat"
     />
+    <!-- NFR-L1. Kui kogume uusi andmeid või kasutame neid teisiti, tuleb ka see tekst muuta. -->
+    <p class="muted small">
+      Hoiame sinu nime, e-posti, telefoni ja soovi korral sünnikuupäeva, et pidada sinu kontot ja broneeringuid.
+      Avalikult näidatakse ainult arvustuse juures sinu eesnime ja perekonnanime esitähte.
+    </p>
     <button type="submit" class="button primary" :disabled="sending">Loo konto</button>
   </form>
   <p>Konto on juba olemas? <RouterLink :to="{ name: 'login', query: route.query }">Logi sisse</RouterLink></p>

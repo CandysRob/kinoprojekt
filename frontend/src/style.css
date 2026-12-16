@@ -44,8 +44,8 @@ a { color: var(--dark); }
 }
 
 /* Filmide nimekiri */
-.date-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
-.date-filter input { padding: 0.45rem 0.5rem; border: 1px solid var(--border); border-radius: var(--radius); font: inherit; }
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
+.filters input, .filters select { padding: 0.45rem 0.5rem; border: 1px solid var(--border); border-radius: var(--radius); font: inherit; }
 .film-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 1rem; }
 .film-card { padding: 0.75rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
 .film-card a { text-decoration: none; }
@@ -83,20 +83,18 @@ a { color: var(--dark); }
 .form { display: grid; gap: 1rem; max-width: 420px; }
 .form .button { justify-self: start; }
 .field { display: grid; gap: 0.25rem; }
-.field input, .field select { width: 100%; padding: 0.5rem; border: 1px solid #767676; border-radius: var(--radius); font: inherit; }
+.field input, .field select, .field textarea { width: 100%; padding: 0.5rem; border: 1px solid #767676; border-radius: var(--radius); font: inherit; }
 .field input[aria-invalid="true"] { border: 2px solid #b00020; }
 .choices { margin: 0; padding: 0; border: 0; }
 .choices label { display: block; padding: 0.25rem 0; }
 .error-text { color: #b00020; margin: 0; }
 .button.primary { background: var(--dark); color: var(--surface); }
 .button:disabled { opacity: 0.6; cursor: default; }
-.account-data { display: grid; grid-template-columns: max-content 1fr; gap: 0.5rem 1.5rem; }
-.account-data dt { color: var(--muted); }
-.account-data dd { margin: 0; overflow-wrap: anywhere; }
 
 /* Uudised, arvustused ja broneeringud */
 .news-item, .review, .booking { border-bottom: 1px solid var(--border); padding: 0.75rem 0; }
 .news-item h2, .booking h2 { margin-bottom: 0.25rem; }
+.news-image { display: block; max-width: 100%; max-height: 320px; border-radius: var(--radius); }
 .review p, .booking p { margin: 0.25rem 0; }
 
 /* Nähtav fookus klaviatuuriga liikumisel (NFR-U4) */

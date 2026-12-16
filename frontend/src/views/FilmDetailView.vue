@@ -8,7 +8,8 @@ import { ref, watch } from 'vue'
 import { fetchMovie, fetchReviews, fetchScreenings } from '../api.js'
 import AsyncState from '../components/AsyncState.vue'
 import FilmPoster from '../components/FilmPoster.vue'
-import { formatDate, formatPrice, formatTime, isComingSoon, year } from '../format.js'
+import ReviewForm from '../components/ReviewForm.vue'
+import { formatDate, formatLanguage, formatPrice, formatRating, formatTime, isComingSoon, year } from '../format.js'
 
 const props = defineProps({
   id: { type: String, required: true },
@@ -41,6 +42,13 @@ async function load() {
   }
 }
 
+// Pärast arvustuse lisamist uuendame ainult keskmist hinnet ja arvustusi
+async function reloadReviews() {
+  const [movie, movieReviews] = await Promise.all([fetchMovie(props.id), fetchReviews(props.id)])
+  film.value = movie
+  reviews.value = movieReviews
+}
+
 // immediate: true laeb kohe ja uuesti, kui aadressis olev id muutub
 watch(() => props.id, load, { immediate: true })
 </script>
@@ -59,6 +67,9 @@ watch(() => props.id, load, { immediate: true })
           <template v-if="film.age_rating"> · {{ film.age_rating }}</template>
         </p>
         <p>{{ film.description || 'Kirjeldus puudub.' }}</p>
+        <p v-if="film.trailer_url">
+          <a :href="film.trailer_url" class="button" target="_blank" rel="noopener noreferrer">Vaata treilerit</a>
+        </p>
 
         <h2>Seansid</h2>
         <p v-if="screenings.length === 0" class="muted">Sellel filmil pole praegu seansse.</p>
@@ -77,7 +88,10 @@ watch(() => props.id, load, { immediate: true })
               <td>
                 <RouterLink :to="{ name: 'screening', params: { id: screening.id } }">{{ formatTime(screening.starts_at) }}</RouterLink>
               </td>
-              <td>{{ screening.cinema.name }}</td>
+              <td>
+                {{ screening.cinema.name }}
+                <div class="muted small">{{ formatLanguage(screening) }}</div>
+              </td>
               <td class="hide-mobile">{{ screening.hall.name }} ({{ formatPrice(screening.base_price) }})</td>
             </tr>
           </tbody>
@@ -85,6 +99,11 @@ watch(() => props.id, load, { immediate: true })
         <p v-if="screenings.length > 0" class="muted small">Vabade kohtade nägemiseks vali kellaaeg.</p>
 
         <h2>Arvustused</h2>
+        <p v-if="film.average_rating !== null">
+          Keskmine hinne: <strong>{{ formatRating(film.average_rating) }}</strong> / 5
+        </p>
+        <!-- key: teise filmi lehel alustab vorm tühjalt -->
+        <ReviewForm :key="film.id" :movie-id="film.id" @saved="reloadReviews" />
         <p v-if="reviews.length === 0" class="muted">Arvustusi veel pole.</p>
         <div v-for="review in reviews" :key="review.id" class="review">
           <p><strong>{{ '★'.repeat(review.rating) }}{{ '☆'.repeat(5 - review.rating) }}</strong> {{ review.author }}</p>
