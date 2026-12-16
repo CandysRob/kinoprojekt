@@ -168,8 +168,8 @@ class MyBookingsTests(BookingTestData):
     def test_query_count_does_not_depend_on_number_of_bookings(self):
         for seat in self.seats[:5]:
             self.book([seat])
-        # sessioon + kasutaja + broneeringud + kohad
-        with self.assertNumQueries(4):
+        # sessioon + kasutaja + kas on aegunuid + broneeringud + kohad
+        with self.assertNumQueries(5):
             self.get_list()
 
     def test_other_users_booking_returns_404(self):

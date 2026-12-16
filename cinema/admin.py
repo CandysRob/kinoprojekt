@@ -5,6 +5,7 @@ from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from .models import (
     BookedSeat,
     Booking,
+    BookingStatus,
     Cinema,
     Genre,
     Hall,
@@ -113,6 +114,12 @@ class BookingAdmin(admin.ModelAdmin):
     list_display = ("id", "user", "screening", "status", "total", "created_at")
     list_filter = ("status",)
     inlines = [BookedSeatInline]
+
+    def save_related(self, request, form, formsets, change):
+        super().save_related(request, form, formsets, change)
+        # Kui töötaja tühistab broneeringu, peavad kohad vabaks saama
+        if form.instance.status == BookingStatus.CANCELLED:
+            form.instance.seats.all().delete()
 
 
 @admin.register(Payment)

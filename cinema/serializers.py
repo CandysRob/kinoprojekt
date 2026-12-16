@@ -243,14 +243,15 @@ class BookedSeatSerializer(serializers.ModelSerializer):
 
 
 class BookingSerializer(serializers.ModelSerializer):
-    """Broneering vastuses: seanss (film, kino, saal, aeg), kohad, summa ja olek."""
+    """Broneering vastuses: seanss (film, kino, saal, aeg), kohad, summa, olek ja maksmise tähtaeg."""
 
     screening = ScreeningSerializer(read_only=True)
-    seats = BookedSeatSerializer(many=True, read_only=True)
+    seats = BookedSeatSerializer(many=True, read_only=True)  # tühistatud broneeringul tühi
+    expires_at = serializers.DateTimeField(read_only=True)  # null, kui broneering pole ootel
 
     class Meta:
         model = Booking
-        fields = ["id", "status", "total", "created_at", "screening", "seats"]
+        fields = ["id", "status", "total", "created_at", "expires_at", "screening", "seats"]
 
 
 class BookingCreateSerializer(serializers.Serializer):
