@@ -26,6 +26,9 @@ from .models import (
     Hall,
     Movie,
     News,
+    Payment,
+    PaymentMethod,
+    PaymentStatus,
     Review,
     Screening,
     Seat,
@@ -248,3 +251,21 @@ class BookingCreateSerializer(serializers.Serializer):
             raise serializers.ValidationError({"seats": ["Valitud kohta selle seansi saalis ei ole."]})
         data["seats"] = seats
         return data
+
+
+class PaymentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Payment
+        fields = ["id", "amount", "method", "status", "reference", "paid_at"]
+
+
+class PaymentCreateSerializer(serializers.Serializer):
+    """
+    Makse päring: {"method": "kaart"}. Summa tuleb broneeringust, mitte päringust.
+
+    test_result valib, mida testmakse (payment_provider.py) vastab. Päris makseteenuse
+    korral tuleb see väli eemaldada.
+    """
+
+    method = serializers.ChoiceField(choices=PaymentMethod.choices)
+    test_result = serializers.ChoiceField(choices=PaymentStatus.choices, default=PaymentStatus.SUCCEEDED)
