@@ -189,18 +189,18 @@ class Command(BaseCommand):
             price = BASE_PRICES.get(hall.screen_type, BASE_PRICES["2D"])
             if timezone.localtime(start).hour < 15:
                 price -= MATINEE_DISCOUNT
-            _, was_created = Screening.objects.get_or_create(
-                hall=hall,
-                starts_at=start,
-                defaults={
-                    "movie": movie,
-                    "ends_at": end,
-                    "language": movie.language,
-                    "subtitles": "eesti, vene" if movie.language != "eesti" else "inglise",
-                    "base_price": price,
-                },
-            )
-            created += was_created
+            # Vahele jääb nii eelmisel korral loodud seanss kui ka aeg, kuhu töötaja on ise seansi lisanud
+            if not Screening.objects.filter(hall=hall, starts_at__lt=end, ends_at__gt=start).exists():
+                Screening.objects.create(
+                    hall=hall,
+                    starts_at=start,
+                    movie=movie,
+                    ends_at=end,
+                    language=movie.language,
+                    subtitles="eesti, vene" if movie.language != "eesti" else "inglise",
+                    base_price=price,
+                )
+                created += 1
             start = self.round_up(end + timedelta(minutes=CLEANING_MINUTES))
         return created
 
