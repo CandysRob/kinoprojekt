@@ -30,7 +30,6 @@ Seis: detsember 2026.
 | --- | --- | --- |
 | Päris makseteenus | kasutusel on testmakse (`cinema/payment_provider.py`) | |
 | Makstud pileti tagastamine | pole, reeglid on otsustamata (SRS Q8) | |
-| Filmiplakatid | väli `plakati_url` on olemas, arendusandmetes plakateid pole (näidatakse halli kasti) | |
 
 ## Kust edasi minna
 

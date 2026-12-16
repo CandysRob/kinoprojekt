@@ -42,6 +42,13 @@ class SeedDevDataTests(TestCase):
         count = Screening.objects.count()
         self.assertEqual(self.seed(days=1)["Screening"], count)
 
+    def test_movies_have_poster_trailer_and_genres(self):
+        self.seed(days=1)
+        for movie in Movie.objects.all():
+            with self.subTest(movie=movie.title):
+                movie.full_clean()  # ka aadressid peavad olema õiged
+                self.assertTrue(movie.poster_url and movie.trailer_url and movie.genres.exists())
+
     def test_screenings_only_for_released_movies(self):
         self.seed()
         for screening in Screening.objects.select_related("movie"):
