@@ -21,6 +21,8 @@ h2 { font-size: 1.2rem; margin: 2rem 0 0.75rem; }
 a { color: var(--dark); }
 
 .page { max-width: 1000px; margin: 0 auto; padding: 1.5rem 1rem 3rem; min-height: 70vh; }
+/* Filmide leht on laiem, et 7 filmi mahuks ritta ilma plakateid väiksemaks tegemata */
+.page.wide { max-width: 1390px; }
 .muted { color: var(--muted); }
 .small { font-size: 0.875rem; }
 /* Tekst ainult ekraanilugejale */
@@ -68,6 +70,7 @@ a { color: var(--dark); }
 .row-arrow.right { right: -0.5rem; }
 @media (prefers-reduced-motion: reduce) { .film-row { scroll-behavior: auto; } }
 .film-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 1rem; }
+@media (min-width: 1100px) { .film-grid { grid-template-columns: repeat(7, 1fr); } }
 .film-card { padding: 0.75rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
 .film-card a { text-decoration: none; }
 .film-card h3 { font-size: 1rem; margin: 0.5rem 0 0; }
