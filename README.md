@@ -308,6 +308,19 @@ Erinevused `project.sql`-iga:
   (nt DataGripis) ei saa rida kustutada, kui sellele viitavad teised read.
 - Arvustuse hinde piirang on nimega `review_rating_between_1_and_5`.
 
+#### Kui migratsioon `0004_screening_no_overlap` annab vea
+
+Piirangut ei saa lisada, kui andmebaasis on juba kattuvaid seansse. Need
+leiab selle päringuga (muuda või kustuta üks igast paarist admin-paneelis ja
+käivita `migrate` uuesti):
+
+```sql
+select a.id, b.id, a.saali_id, a.algus_aeg, a.lopu_aeg, b.algus_aeg, b.lopu_aeg
+from seansid a
+join seansid b on a.saali_id = b.saali_id and a.id < b.id
+where a.algus_aeg < b.lopu_aeg and b.algus_aeg < a.lopu_aeg;
+```
+
 ## Andmebaasi struktuur
 
 Andmebaasis on järgmised tabelid:
@@ -326,6 +339,8 @@ Olulisemad piirangud:
 - istekoht on saalis kordumatu rea ja numbri järgi;
 - sama koht saab ühel seansil olla broneeritud ainult üks kord;
 - seansi lõpp peab olema pärast algust;
+- ühes saalis ei tohi seansid ajaliselt kattuda, järgmine võib alata täpselt
+  eelmise lõpus (`screening_no_overlap_in_hall`);
 - arvustuse hinne on vahemikus 1–5.
 
 Väljad, mis võivad olla tühjad (`null`), on näiteks filmi kirjeldus, kasutaja

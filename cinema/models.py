@@ -7,6 +7,9 @@ nimed, andmebaasis jäävad `db_table` ja `db_column` abil eestikeelsed nimed.
 
 from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
 from django.contrib.auth.models import PermissionsMixin
+from django.contrib.postgres.constraints import ExclusionConstraint
+from django.contrib.postgres.fields import DateTimeRangeField, RangeOperators
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models.functions import Now
 
@@ -156,6 +159,13 @@ class MovieGenre(models.Model):
         ]
 
 
+class TsTzRange(models.Func):
+    """SQL `tstzrange(algus, lõpp)`: ajavahemik, kus algus kuulub sisse ja lõpp mitte."""
+
+    function = "TSTZRANGE"
+    output_field = DateTimeRangeField()
+
+
 class Screening(models.Model):
     id = models.AutoField(primary_key=True)
     movie = models.ForeignKey(Movie, on_delete=models.CASCADE, related_name="screenings", db_column="filmi_id")
@@ -180,10 +190,26 @@ class Screening(models.Model):
                 name="screening_end_after_start",
                 violation_error_message="Seansi lõpp peab olema pärast algust.",
             ),
+            # Ühes saalis ei tohi seansid kattuda. Seanss võib alata täpselt siis, kui eelmine lõpeb,
+            # sest vahemiku lõpp ei kuulu vahemiku sisse.
+            ExclusionConstraint(
+                name="screening_no_overlap_in_hall",
+                expressions=[
+                    ("hall", RangeOperators.EQUAL),
+                    (TsTzRange("starts_at", "ends_at"), RangeOperators.OVERLAPS),
+                ],
+                violation_error_message="Selles saalis on sel ajal juba teine seanss.",
+            ),
         ]
 
     def __str__(self):
         return f"{self.movie} – {self.starts_at:%d.%m.%Y %H:%M}"
+
+    def clean(self):
+        # Kontrollime enne kattumist: PostgreSQL ei oska teha vahemikku, mille lõpp on enne algust,
+        # ja annaks admin-paneelis veateate asemel serveri vea (500).
+        if self.starts_at and self.ends_at and self.ends_at <= self.starts_at:
+            raise ValidationError({"ends_at": "Seansi lõpp peab olema pärast algust."})
 
 
 class Booking(models.Model):

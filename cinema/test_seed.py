@@ -1,3 +1,4 @@
+from datetime import timedelta
 from io import StringIO
 
 from django.core.management import call_command
@@ -31,6 +32,15 @@ class SeedDevDataTests(TestCase):
             screenings = list(hall.screenings.order_by("starts_at"))
             for previous, current in zip(screenings, screenings[1:]):
                 self.assertLessEqual(previous.ends_at, current.starts_at, f"{hall}: {previous} / {current}")
+
+    def test_skips_times_taken_by_manually_added_screening(self):
+        self.seed(days=1)
+        # Töötaja nihutab seansi algust: seeder tahaks vanale ajale uue luua, aga see kattuks
+        manual = Screening.objects.order_by("starts_at").first()
+        manual.starts_at += timedelta(minutes=5)
+        manual.save()
+        count = Screening.objects.count()
+        self.assertEqual(self.seed(days=1)["Screening"], count)
 
     def test_screenings_only_for_released_movies(self):
         self.seed()

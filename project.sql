@@ -2,6 +2,9 @@
 -- Tabelid: kasutajad, kinod, saalid, istekohad, filmid, žanrid, seansid,
 -- broneeringud, maksed, arvustused ja uudised.
 
+-- Vajalik seansside kattumise piirangu jaoks (screening_no_overlap_in_hall)
+create extension if not exists btree_gist;
+
 -- Kasutajad
 create table "user"
 (
@@ -88,7 +91,10 @@ create table seansid
     keel       varchar(50),
     subtiitrid varchar(50),
     alghind    numeric(8, 2) not null,
-    constraint screening_end_after_start check (lopu_aeg > algus_aeg)
+    constraint screening_end_after_start check (lopu_aeg > algus_aeg),
+    -- ühes saalis ei tohi seansid kattuda (algus võib olla täpselt eelmise lõpp)
+    constraint screening_no_overlap_in_hall
+        exclude using gist (saali_id with =, tstzrange(algus_aeg, lopu_aeg) with &&)
 );
 
 -- Broneeringud
