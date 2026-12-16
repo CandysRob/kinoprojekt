@@ -74,13 +74,15 @@ watch(() => props.id, load, { immediate: true })
           <tbody>
             <tr v-for="screening in screenings" :key="screening.id">
               <td>{{ formatDate(screening.starts_at) }}</td>
-              <td>{{ formatTime(screening.starts_at) }}</td>
+              <td>
+                <RouterLink :to="{ name: 'screening', params: { id: screening.id } }">{{ formatTime(screening.starts_at) }}</RouterLink>
+              </td>
               <td>{{ screening.cinema.name }}</td>
               <td class="hide-mobile">{{ screening.hall.name }} ({{ formatPrice(screening.base_price) }})</td>
             </tr>
           </tbody>
         </table>
-        <p class="muted small">Piletite broneerimine pole veel valmis.</p>
+        <p v-if="screenings.length > 0" class="muted small">Vabade kohtade nägemiseks vali kellaaeg.</p>
 
         <h2>Arvustused</h2>
         <p v-if="reviews.length === 0" class="muted">Arvustusi veel pole.</p>

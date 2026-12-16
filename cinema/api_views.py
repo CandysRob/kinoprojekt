@@ -10,20 +10,26 @@ Filmide ja seansside nimekirja saab filtreerida kuupäeva järgi:
 
 Uudised: /api/news/ (avaldatud, uusimad ees), /api/news/?cinema=2
 Arvustused: /api/reviews/?movie=5 (ühe filmi arvustused, uusimad ees)
+Istekohtade kaart: /api/screenings/5/seats/ (saali kohad ridade kaupa, broneeritud märgitud)
 
 Nimekirjad (list) on vahemälus, vaata README "Vahemälu plaan" ja cinema/signals.py.
 """
 
 from datetime import date, datetime, time, timedelta
+from itertools import groupby
 
 from django.core.cache import cache
 from django.db.models import Q
 from django.utils import timezone
 from rest_framework import mixins, viewsets
+from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
-from .models import Cinema, Genre, Movie, News, Review, Screening
+from .models import BookedSeat, Cinema, Genre, Movie, News, Review, Screening, Seat
+
+# Ühe broneeringuga saab võtta kuni 10 kohta (SRS FR-4.3)
+MAX_SEATS_PER_BOOKING = 10
 from .serializers import (
     CinemaSerializer,
     GenreSerializer,
@@ -165,6 +171,33 @@ class ScreeningViewSet(CachedListMixin, viewsets.ReadOnlyModelViewSet):
             start, end = day_range(selected_date)
             queryset = queryset.filter(starts_at__gte=start, starts_at__lt=end)
         return queryset
+
+    @action(detail=True)
+    def seats(self, request, pk=None):
+        """
+        Istekohtade kaart (SRS FR-4.1, FR-4.2): /api/screenings/5/seats/
+
+        Seansi saali kõik kohad ridade kaupa, rea sees numbri järgi. Juba
+        broneeritud kohtadel on "taken": true. Vahemälus see ei ole, sest
+        broneeritud kohad muutuvad iga broneeringuga.
+
+        Kaks päringut (lisaks seansile):
+        - saali kohad: WHERE kinosaal_id = ... ORDER BY rida, istekoht kasutab
+          indeksit unique_seat_in_hall (kinosaal_id, rida, istekoht)
+        - broneeritud kohad: WHERE seansi_id = ... kasutab indeksit
+          unique_booked_seat_per_screening (seansi_id, istekoha_id)
+        """
+        screening = self.get_object()
+        taken = set(BookedSeat.objects.filter(screening=screening).values_list("seat_id", flat=True))
+        seats = Seat.objects.filter(hall_id=screening.hall_id).order_by("row", "number")
+        rows = [
+            {
+                "row": row,
+                "seats": [{"id": seat.id, "number": seat.number, "taken": seat.id in taken} for seat in row_seats],
+            }
+            for row, row_seats in groupby(seats, key=lambda seat: seat.row)
+        ]
+        return Response({"max_seats": MAX_SEATS_PER_BOOKING, "rows": rows})
 
 
 class NewsViewSet(CachedListMixin, viewsets.ReadOnlyModelViewSet):

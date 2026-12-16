@@ -36,3 +36,9 @@ export const fetchNews = () => getJson('news/')
 
 // GET /api/reviews/?movie=5 -> ühe filmi arvustused, uusimad ees
 export const fetchReviews = (movieId) => getJson(`reviews/?movie=${movieId}`)
+
+// GET /api/screenings/5/ -> üks seanss (film, kino, saal, hind)
+export const fetchScreening = (id) => getJson(`screenings/${id}/`)
+
+// GET /api/screenings/5/seats/ -> { max_seats, rows: [{ row: "A", seats: [{ id, number, taken }] }] }
+export const fetchSeatMap = (id) => getJson(`screenings/${id}/seats/`)
