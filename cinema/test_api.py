@@ -261,3 +261,70 @@ class MovieGenreFilterTests(ApiTestData):
         for value in ("draama", "-1", "1.5", "²"):
             with self.subTest(value=value):
                 self.assertEqual(self.client.get(reverse("movie-list"), {"genre": value}).status_code, 400)
+
+
+class MovieSearchTests(ApiTestData):
+    def setUp(self):
+        cache.clear()
+
+    def titles(self, **filters):
+        return [m["title"] for m in self.client.get(reverse("movie-list"), filters).json()]
+
+    def add_screening(self, movie, cinema_name, starts_at):
+        cinema, _ = Cinema.objects.get_or_create(name=cinema_name)
+        hall, _ = Hall.objects.get_or_create(cinema=cinema, name="Saal 1", defaults={"capacity": 50})
+        Screening.objects.create(
+            movie=movie, hall=hall, starts_at=starts_at, ends_at=starts_at + timedelta(hours=2), base_price=Decimal("9.50")
+        )
+        return cinema
+
+    def test_finds_part_of_title_in_any_case(self):
+        for search in ("täht", "TÄHT", "PÕHJA", "  Põhjatäht  "):
+            with self.subTest(search=search):
+                self.assertEqual(self.titles(search=search), ["Põhjatäht"])
+        self.assertEqual(self.titles(search="puudub"), [])
+
+    def test_empty_search_returns_all_movies(self):
+        for search in ("", "   "):
+            with self.subTest(search=search):
+                self.assertEqual(self.titles(search=search), ["Aurora", "Põhjatäht"])
+
+    def test_special_characters_are_plain_text(self):
+        Movie.objects.create(title="100% kino")
+        self.assertEqual(self.titles(search="%"), ["100% kino"])
+        for search in ("_", "' OR 1=1 --", "\\"):
+            with self.subTest(search=search):
+                self.assertEqual(self.titles(search=search), [])
+        self.assertEqual(self.client.get(reverse("movie-list"), {"search": "a\x00"}).status_code, 400)
+
+    def test_search_is_not_cached(self):
+        self.titles(search="täht")
+        with self.assertNumQueries(2):  # filmid ja nende žanrid
+            self.titles(search="täht")
+
+    def test_cinema_shows_movies_with_upcoming_screening_there(self):
+        now = timezone.now()
+        other = self.add_screening(self.movie, "Teine kino", now + timedelta(days=1))
+        self.add_screening(self.movie, "Teine kino", now + timedelta(days=2))  # film tuleb ikka ühe korra
+        self.add_screening(self.other_movie, "Teine kino", now - timedelta(days=1))  # juba olnud
+        self.assertEqual(self.titles(cinema=other.id), ["Põhjatäht"])
+        self.assertEqual(self.titles(cinema=self.cinema.id), ["Aurora", "Põhjatäht"])
+
+    def test_cinema_and_date_must_match_the_same_screening(self):
+        # Põhjatäht on homme "Kino Tähes" ja alles viie päeva pärast "Teises kinos"
+        other = self.add_screening(self.movie, "Teine kino", self.screening.starts_at + timedelta(days=4))
+        day = timezone.localdate(self.screening.starts_at).isoformat()
+        self.assertEqual(self.titles(cinema=self.cinema.id, date=day), ["Põhjatäht"])
+        self.assertEqual(self.titles(cinema=other.id, date=day), [])
+
+    def test_search_works_with_other_filters(self):
+        self.assertEqual(self.titles(search="a", cinema=self.cinema.id), ["Aurora", "Põhjatäht"])
+        self.assertEqual(self.titles(search="a", cinema=self.cinema.id, genre=self.drama.id), ["Põhjatäht"])
+
+    def test_unknown_cinema_gives_empty_list_and_invalid_gives_400(self):
+        for value in ("999999", "9" * 30):
+            with self.subTest(value=value):
+                self.assertEqual(self.titles(cinema=value), [])
+        for value in ("kino", "-1", "1.5", "²"):
+            with self.subTest(value=value):
+                self.assertEqual(self.client.get(reverse("movie-list"), {"cinema": value}).status_code, 400)
