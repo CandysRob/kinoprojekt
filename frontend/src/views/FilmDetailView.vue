@@ -59,6 +59,9 @@ watch(() => props.id, load, { immediate: true })
           <template v-if="film.age_rating"> · {{ film.age_rating }}</template>
         </p>
         <p>{{ film.description || 'Kirjeldus puudub.' }}</p>
+        <p v-if="film.trailer_url">
+          <a :href="film.trailer_url" class="button" target="_blank" rel="noopener noreferrer">Vaata treilerit</a>
+        </p>
 
         <h2>Seansid</h2>
         <p v-if="screenings.length === 0" class="muted">Sellel filmil pole praegu seansse.</p>
