@@ -212,6 +212,17 @@ class Screening(models.Model):
             raise ValidationError({"ends_at": "Seansi lõpp peab olema pärast algust."})
 
 
+# Ühe broneeringuga saab võtta kuni 10 kohta (SRS FR-4.3)
+MAX_SEATS_PER_BOOKING = 10
+
+
+class BookingStatus(models.TextChoices):
+    """Broneeringu olekud: uus broneering on ootel, õnnestunud makse järel makstud."""
+
+    PENDING = "ootel", "Ootel"
+    PAID = "makstud", "Makstud"
+
+
 class Booking(models.Model):
     id = models.AutoField(primary_key=True)
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="bookings", db_column="kasutaja_id")
