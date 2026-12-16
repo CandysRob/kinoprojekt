@@ -61,11 +61,12 @@ class CachedListMixin:
         return Response(data)
 
 
-def get_id_filter(request, name):
+def get_id_filter(request, name, message="Peab olema id (täisarv)."):
     """`?movie=5` -> "5". Puudumisel None, mitte-täisarvu korral 400."""
     value = request.query_params.get(name)
-    if value and not value.isdigit():
-        raise ValidationError({name: "Peab olema id (täisarv)."})
+    # isascii(): ka "²" on Pythoni jaoks number (isdigit), aga int("²") annab vea
+    if value and not (value.isascii() and value.isdigit()):
+        raise ValidationError({name: message})
     return value
 
 
@@ -144,10 +145,7 @@ class ScreeningViewSet(CachedListMixin, viewsets.ReadOnlyModelViewSet):
     cache_seconds = MINUTE
 
     def get_movie_filter(self):
-        movie = self.request.query_params.get("movie")
-        if movie and not movie.isdigit():
-            raise ValidationError({"movie": "Peab olema filmi id (täisarv)."})
-        return movie
+        return get_id_filter(self.request, "movie", "Peab olema filmi id (täisarv).")
 
     def get_cache_key(self):
         # Igal filmi ja kuupäeva kombinatsioonil on oma kirje, ilma filtrita nimekirjal oma

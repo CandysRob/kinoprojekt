@@ -216,3 +216,14 @@ class EstonianOrderTests(ApiTestData):
         self.assertEqual([g["name"] for g in detail["genres"]], expected)
         in_list = next(m for m in self.client.get(reverse("movie-list")).json() if m["id"] == self.movie.id)
         self.assertEqual([g["name"] for g in in_list["genres"]], expected)
+
+
+class IdFilterTests(ApiTestData):
+    def test_odd_ids_never_crash(self):
+        # "²".isdigit() on Pythonis tõene, aga int("²") annab vea
+        for name, parameter in (("screening-list", "movie"), ("review-list", "movie"), ("news-list", "cinema")):
+            for value in ("²", "x", "-1", "1.5", "1 OR 1=1"):
+                with self.subTest(name=name, value=value):
+                    self.assertEqual(self.client.get(reverse(name), {parameter: value}).status_code, 400)
+            with self.subTest(name=name, value="väga suur"):
+                self.assertEqual(self.client.get(reverse(name), {parameter: "9" * 30}).status_code, 200)
