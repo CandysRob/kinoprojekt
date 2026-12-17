@@ -37,8 +37,6 @@ onMounted(load)
       <p class="muted small">
         {{ formatDate(item.published_at) }} · {{ item.cinema ? item.cinema.name : 'Kõik kinod' }}
       </p>
-      <!-- alt="": pilt on kaunistus, sisu on tekstis -->
-      <img v-if="item.image_url" :src="item.image_url" alt="" class="news-image" loading="lazy" />
       <p v-for="(paragraph, index) in item.body.split('\n\n')" :key="index">{{ paragraph }}</p>
     </article>
   </AsyncState>

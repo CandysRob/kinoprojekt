@@ -118,7 +118,6 @@ a { color: var(--dark); }
 /* Uudised, arvustused ja broneeringud */
 .news-item, .review, .booking { border-bottom: 1px solid var(--border); padding: 0.75rem 0; }
 .news-item h2, .booking h2 { margin-bottom: 0.25rem; }
-.news-image { display: block; max-width: 100%; max-height: 320px; border-radius: var(--radius); }
 .review p, .booking p { margin: 0.25rem 0; }
 
 /* Nähtav fookus klaviatuuriga liikumisel (NFR-U4) */
