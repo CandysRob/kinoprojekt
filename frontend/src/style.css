@@ -1,4 +1,4 @@
-/* Kogu lehe stiilid ühes failis. Meelega lihtne: värve ei ole, ainult hall ja must. */
+/* Kogu lehe stiilid ühes failis. Esimene osa on põhi, teine osa ("Kujundus") lisab värvid ja välimuse. */
 
 :root {
   --bg: #f5f5f5;
@@ -118,7 +118,6 @@ a { color: var(--dark); }
 /* Uudised, arvustused ja broneeringud */
 .news-item, .review, .booking { border-bottom: 1px solid var(--border); padding: 0.75rem 0; }
 .news-item h2, .booking h2 { margin-bottom: 0.25rem; }
-.news-image { display: block; max-width: 100%; max-height: 320px; border-radius: var(--radius); }
 .review p, .booking p { margin: 0.25rem 0; }
 
 /* Nähtav fookus klaviatuuriga liikumisel (NFR-U4) */
@@ -158,4 +157,132 @@ a { color: var(--dark); }
 
 @media (max-width: 640px) {
   .seat { width: 1.75rem; height: 1.75rem; }
+}
+
+/* ===== Kujundus =====
+   Tumesinine päis ja esiletõstetud film, piletikollane põhinupp, kellaajad nuppudena. */
+:root {
+  --bg: #e2e6ee;
+  --surface: #f8f9fc;
+  --text: #0d1426;
+  --muted: #465069;
+  --border: #c3cad8;
+  --dark: #0d1426;
+  --navy: #0d1426;
+  --navy-light: #1d2845;
+  --ticket: #f2b01e;
+  --ticket-dark: #d99a0c;
+  --radius: 8px;
+  font-family: "Archivo Variable", system-ui, "Segoe UI", sans-serif;
+}
+h1, h2, .brand { font-weight: 800; font-stretch: 112%; letter-spacing: -0.015em; line-height: 1.15; text-wrap: balance; }
+h1 { font-size: 2.25rem; }
+h2 { font-size: 1.5rem; margin-top: 2.5rem; }
+h3 { line-height: 1.3; }
+.page { max-width: 1100px; padding-top: 2rem; }
+.page.wide { max-width: 1280px; }
+body { overflow-x: clip; } /* esiletõstetud filmi taust on 100vw lai, kerimisriba ei tohi lehte laiemaks teha */
+.page a:not(.button):not(.time-link) { text-underline-offset: 0.2em; }
+
+/* Päis */
+.site-header { display: flex; flex-wrap: wrap; align-items: center; background: var(--navy); border: 0; color: #ffffff; }
+.header-top { padding-right: 0; }
+.brand { font-size: 1.4rem; color: #ffffff; }
+.site-nav { flex: 1; border: 0; padding-block: 0.9rem; gap: 0.5rem 1.6rem; }
+.site-nav a { color: #cdd5ea; font-weight: 500; }
+.site-nav a:hover { color: #ffffff; }
+.site-nav a.router-link-active { color: #ffffff; text-decoration: none; box-shadow: 0 3px 0 var(--ticket); }
+.site-nav .button { background: none; border-color: #6f7da6; color: #ffffff; }
+.icon-button { color: #ffffff; }
+.icon-button:hover { background: var(--navy-light); }
+.header-search input { border-color: #6f7da6; }
+.site-footer { border-top: 1px solid var(--border); }
+
+/* Nupud ja väljad */
+.button { border-color: #8b96b0; font-weight: 600; }
+.button:hover:not(:disabled) { border-color: var(--navy); }
+.button.primary { background: var(--ticket); border-color: var(--ticket); color: var(--navy); font-weight: 700; padding: 0.65rem 1.4rem; }
+.button.primary:hover:not(:disabled) { background: var(--ticket-dark); border-color: var(--ticket-dark); }
+.filters { margin-bottom: 1.5rem; }
+.filters input, .filters select { min-height: 2.75rem; background: var(--surface); border-color: #8b96b0; color: var(--text); }
+.form { padding: 1.5rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+
+/* Esiletõstetud film: taust ulatub üle kogu ekraani, sisu on lehe joonel */
+.featured { margin: -2rem calc(50% - 50vw) 0; background: var(--navy); color: #ffffff; border-top: 1px solid var(--navy-light); }
+.featured-inner {
+  display: grid; grid-template-columns: 250px minmax(0, 1fr); align-items: center; gap: 3rem;
+  max-width: 1280px; margin: 0 auto; padding: 2.5rem 1rem;
+}
+.featured h1 { font-size: clamp(2rem, 4.5vw, 3.5rem); margin-bottom: 0.75rem; }
+.featured-facts { margin: 0 0 1rem; color: #cdd5ea; }
+.featured-text { max-width: 60ch; min-height: 3em; margin: 0 0 1.5rem; font-size: 1.05rem; }
+.list-title { margin: 2.5rem 0 1rem; font-size: 1.75rem; }
+h1.list-title { margin-top: 0; }
+
+/* Filmid */
+.film-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 2rem 1.5rem; }
+@media (min-width: 1100px) { .film-grid { grid-template-columns: repeat(6, 1fr); } }
+.film-card { padding: 0; border: 0; background: none; }
+.film-card a:hover h3 { text-decoration: underline; text-underline-offset: 0.2em; }
+.film-card h3 { margin: 0.7rem 0 0.2rem; }
+.poster { display: block; border-radius: var(--radius); background: #cdd4e1; }
+.film-card .poster { box-shadow: 0 2px 10px rgb(22 32 58 / 0.18); transition: transform 160ms ease-out; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { .film-card a:hover .poster { transform: translateY(-4px); } }
+.coming-soon { max-width: none; margin: 3rem 0 0; padding-top: 2rem; border-top: 1px solid var(--border); }
+.coming-soon h2 { margin-bottom: 0.75rem; font-size: 1.75rem; }
+.film-row { gap: 1.5rem; padding-block: 0.5rem 1rem; }
+.film-row .film-card { flex-basis: 170px; padding: 0; }
+.row-arrow { top: 135px; }
+
+/* Filmi leht ja seansid */
+.film-detail { grid-template-columns: 300px minmax(0, 1fr); gap: 3rem; }
+.day { margin-bottom: 1rem; padding: 1rem 1.25rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.day h3 { margin: 0 0 0.75rem; font-size: 1.05rem; }
+.day h3::first-letter { text-transform: uppercase; }
+.day-cinema { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 0.5rem 1rem; margin-top: 0.75rem; }
+.day-cinema p { margin: 0.45rem 0 0; color: var(--muted); font-weight: 500; line-height: 1.35; }
+.times { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.time-link {
+  display: grid; min-width: 6rem; padding: 0.45rem 0.8rem; border: 1px solid #8b96b0; border-radius: var(--radius);
+  background: var(--surface); color: var(--muted); font-size: 0.8rem; line-height: 1.4; text-decoration: none; font-variant-numeric: tabular-nums;
+}
+.time-link strong { font-size: 1.1rem; color: var(--navy); }
+.time-link:hover { background: var(--ticket); border-color: var(--ticket); color: var(--navy); }
+
+/* Tabel, istekohad ja teated */
+/* Kellaaeg on nupp, sest sealt algab piletiost */
+.table { background: none; }
+.table th { background: none; color: var(--muted); font-size: 0.875rem; font-weight: 600; border-bottom: 2px solid #8b96b0; }
+.table td { padding-block: 0.7rem; font-variant-numeric: tabular-nums; }
+.table tbody tr:hover { background: #d5dbe7; }
+.table td:nth-child(2) a {
+  display: inline-block; padding: 0.2rem 0.65rem; border: 1px solid var(--navy); border-radius: var(--radius);
+  background: var(--surface); font-weight: 700; text-decoration: none;
+}
+.table td:nth-child(2) a:hover { background: var(--ticket); border-color: var(--ticket-dark); }
+.screen { border-top-color: var(--navy); }
+.seat { border-color: #7d88a5; }
+.seat:hover:not(:disabled):not(.selected) { background: #fff0cc; border-color: var(--navy); }
+.seat.selected { background: var(--ticket); border-color: var(--navy); color: var(--navy); }
+.limit-message { background: #fff6de; border-left-color: var(--ticket-dark); }
+
+.button:focus-visible, .icon-button:focus-visible, .row-arrow:focus-visible, .seat:focus-visible, .time-link:focus-visible, .page a:focus-visible { outline: 3px solid #1a5fb4; outline-offset: 2px; }
+.site-header :focus-visible, .featured :focus-visible { outline: 3px solid var(--ticket); outline-offset: 3px; }
+
+@media (max-width: 640px) {
+  h1 { font-size: 1.75rem; }
+  .header-top { padding-bottom: 0; }
+  .site-nav { flex-basis: 100%; gap: 0.35rem 1.1rem; }
+  .featured-inner { grid-template-columns: 110px minmax(0, 1fr); align-items: start; gap: 1.1rem; padding-block: 1.5rem; }
+  .featured h1 { font-size: 1.5rem; }
+  .featured-text { font-size: 0.95rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+  .film-grid { grid-template-columns: repeat(2, 1fr); gap: 1.5rem 1rem; }
+  .film-row .film-card { flex-basis: 135px; }
+  .row-arrow { top: 109px; }
+  .film-detail { grid-template-columns: 1fr; gap: 1.5rem; }
+  .day-cinema { grid-template-columns: 1fr; gap: 0.35rem; }
+  .table { font-size: 0.8125rem; }
+  .table th, .table td { padding-inline: 0.25rem; }
+  .table td:first-child, .table td:nth-child(2) { white-space: nowrap; }
+  .table td:nth-child(2) a { padding-inline: 0.45rem; }
 }
